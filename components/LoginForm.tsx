@@ -29,13 +29,6 @@ export default function LoginForm() {
       if (!data.session) return;
       if (new URLSearchParams(window.location.search).get("google") === "1") {
         const oauthFlow = new URLSearchParams(window.location.search).get("flow") === "signup" ? "signup" : "login";
-        const createdAt = Date.parse(data.session.user.created_at ?? "");
-        const accountCreatedJustNow = Number.isFinite(createdAt) && Date.now() - createdAt < 5 * 60 * 1000;
-        if (oauthFlow === "login" && accountCreatedJustNow) {
-          await supabase.auth.signOut({ scope: "global" });
-          if (!cancelled) setError("الحساب ده لسه مش مسجل في EduHelp. اختار إنشاء حساب وسجّل بجوجل.");
-          return;
-        }
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("role, phone, parent_phone, grade")
@@ -46,7 +39,13 @@ export default function LoginForm() {
           setError("تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب. حدّث الصفحة للمحاولة مرة أخرى.");
           return;
         }
-        if (oauthFlow === "signup" && (!profile || (profile.role === "student" && (!profile.phone || !profile.parent_phone || profile.grade == null)))) {
+        const studentProfileIncomplete = !profile || (profile.role === "student" && (!profile.phone || !profile.parent_phone || profile.grade == null));
+        if (oauthFlow === "login" && studentProfileIncomplete) {
+          await supabase.auth.signOut({ scope: "global" });
+          if (!cancelled) setError("بيانات حساب الطالب غير مكتملة على EduHelp. استخدم إنشاء حساب بجوجل لإكمالها.");
+          return;
+        }
+        if (oauthFlow === "signup" && studentProfileIncomplete) {
           const completion = new URL("/signup", window.location.origin);
           completion.searchParams.set("google", "complete");
           completion.searchParams.set("flow", "signup");
