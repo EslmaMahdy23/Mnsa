@@ -12,15 +12,6 @@ import OtpStep from "./OtpStep";
 import "@/app/auth.css";
 
 const empty = { fullName: "", email: "", phone: "", parentPhone: "", grade: "", password: "", confirm: "" };
-const signupInstructions = [
-  "اكتب اسمك الحقيقي ورقم الواتساب بتاعك ورقم ولي أمرك بشكل صحيح.",
-  "احفظ كلمة المرور، وما تشاركهاش مع أي حد.",
-  "الفيديو متاح للمشاهدة 5 مرات؛ تأكد من جودة الإنترنت قبل تشغيله.",
-  "تابع دروسك وحل الواجبات والامتحانات بانتظام.",
-  "قد يتم إرسال تقرير بمستواك لولي أمرك لمتابعة تقدمك.",
-  "مشاهدة الفيديو تُحتسب بعد مشاهدة 30% من مدته.",
-  "الاشتراكات المدفوعة غير قابلة للاسترداد.",
-];
 
 function WizardProgress({ step, total = 4 }: { step: number; total?: number }) {
   return <div className="signup-wizard-progress" aria-label={`الخطوة ${step} من ${total}`} dir="rtl">
@@ -42,7 +33,6 @@ export default function SignupForm() {
   const [loading, setLoading] = useState(false);
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
   const [returnTo, setReturnTo] = useState("/dashboard");
-  const [instructionsAccepted, setInstructionsAccepted] = useState(false);
   const [googleCompletion, setGoogleCompletion] = useState(false);
 
   useEffect(() => {
@@ -255,15 +245,6 @@ export default function SignupForm() {
         <p className="auth-foot signup-wizard-login">عندك حساب؟ <Link href={returnTo === "/dashboard" ? "/login" : `/login?next=${encodeURIComponent(returnTo)}`}>سجّل الدخول</Link></p>
       </section>
       {error && <p className="msg-error signup-wizard-error">{error}</p>}
-      {!instructionsAccepted && <div className="signup-instructions-overlay">
-        <section className="signup-instructions-card" role="dialog" aria-modal="true" aria-labelledby="signup-instructions-title" dir="rtl">
-          <span className="signup-instructions-kicker"><i className="fa-solid fa-circle-info" /> قبل ما تبدأ</span>
-          <h2 id="signup-instructions-title">تعليمات مهمة قبل إنشاء الحساب</h2>
-          <p className="signup-instructions-intro">اقرأ التعليمات دي كويس قبل ما تكمل تسجيل بياناتك.</p>
-          <ol className="signup-instructions-list">{signupInstructions.map((instruction, index) => <li key={instruction}><span>{(index + 1).toLocaleString("en-US")}</span><p>{instruction}</p></li>)}</ol>
-          <button type="button" className="btn auth-submit signup-instructions-continue" onClick={() => setInstructionsAccepted(true)}><i className="fa-solid fa-circle-check" /> قرأت التعليمات، أكمل التسجيل</button>
-        </section>
-      </div>}
     </div>
   );
 }

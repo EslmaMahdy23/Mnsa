@@ -257,22 +257,6 @@
 .eh.dark-mode .signup-parent-icon{background:#1a3852;color:#4cc3f5}
 .eh.dark-mode .signup-wizard-back{border-color:#2a365d;background:#1a2242;color:#dce4fa}
 .eh.dark-mode .signup-wizard-home{border-color:#2a365d;background:#182443;color:#9be0fb}
-.signup-instructions-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:12px;background:rgba(8,20,39,.68);backdrop-filter:blur(5px)}
-.signup-instructions-card{display:flex;flex-direction:column;width:100%;max-width:690px;max-height:calc(100dvh - 24px);min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(18px,3vw,30px);border:1px solid #dce7f0;border-radius:22px;background:#fff;box-shadow:0 18px 50px rgba(21,55,87,.2)}
-.signup-instructions-kicker{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 7px;color:#078cbd;font-size:.8rem;font-weight:900}
-.signup-instructions-card h1{font-size:clamp(1.25rem,3vw,1.7rem)!important}
-.signup-instructions-card h2{margin:0 0 7px;color:#10233d;font-size:clamp(1.25rem,3vw,1.7rem);font-weight:900;text-align:center}
-.signup-instructions-intro{margin:0 0 17px;color:#8490a0;font-size:.9rem;line-height:1.7;text-align:center}
-.signup-instructions-list{display:grid;gap:9px;margin:18px 0 18px;padding:0;list-style:none}
-.signup-instructions-list li{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 13px;border:1px solid #e1e9f0;border-radius:12px;background:#f6f8fb}
-.signup-instructions-list li>span{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#10a8e8;color:#fff;font-size:.9rem;font-weight:950}
-.signup-instructions-list li p{margin:0;color:#283b54;font-size:.85rem;line-height:1.7}
-.signup-instructions-continue{position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;flex:none;gap:9px;min-height:52px;margin-top:auto;border-radius:11px;font-size:.95rem}
-.eh.dark-mode .signup-instructions-card{border-color:#293b61;background:#111936;box-shadow:0 18px 50px rgba(0,0,0,.3)}
-.eh.dark-mode .signup-instructions-card h2{color:#e8ecf8}
-.eh.dark-mode .signup-instructions-list li{border-color:#2a365d;background:#171f40}
-.eh.dark-mode .signup-instructions-list li>span{background:#10a8e8;color:#fff}
-.eh.dark-mode .signup-instructions-list li p{color:#dce4fa}
 .auth-screen .auth-login-form > .field { margin-bottom: 14px; }
 .auth-screen-login .auth-card h1 { margin-bottom: 8px; }
 .auth-screen-login .auth-sub { margin-bottom: 24px; }
