@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-export default function GoogleAuthButton({ next = "/dashboard" }: { next?: string }) {
+export default function GoogleAuthButton({ next = "/dashboard", intent = "login" }: { next?: string; intent?: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -13,6 +13,7 @@ export default function GoogleAuthButton({ next = "/dashboard" }: { next?: strin
     setError("");
     const callback = new URL("/login", window.location.origin);
     callback.searchParams.set("google", "1");
+    callback.searchParams.set("flow", intent);
     if (next !== "/dashboard") callback.searchParams.set("next", next);
     try {
       const { error: authError } = await supabase.auth.signInWithOAuth({

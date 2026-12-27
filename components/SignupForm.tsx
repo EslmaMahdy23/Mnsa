@@ -200,10 +200,10 @@ export default function SignupForm() {
         <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
         <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1 className="signup-welcome">مرحبًا بيك</h1>
-        <p className="auth-sub">{googleCompletion ? "استكمال بيانات حسابك للمتابعة" : "إنشاء حساب جديد للبدء"}</p>
+        <p className="auth-sub">{googleCompletion ? "إنشاء حساب الطالب على EduHelp" : "إنشاء حساب جديد للبدء"}</p>
         <WizardProgress step={step} total={googleCompletion ? 3 : 4} />
-        <div className="signup-wizard-step-head"><span>الخطوة {step.toLocaleString("en-US")} من {googleCompletion ? "3" : "4"}</span><h2>{stepInfo.title}</h2><p>{googleCompletion ? "كمّل بياناتك عشان يتجهز حسابك الدراسي." : stepInfo.subtitle}</p></div>
-        {step === 1 && !googleCompletion && <><GoogleAuthButton next={returnTo} /><div className="auth-divider"><span>أو كمّل بالبريد الإلكتروني</span></div></>}
+        <div className="signup-wizard-step-head"><span>الخطوة {step.toLocaleString("en-US")} من {googleCompletion ? "3" : "4"}</span><h2>{stepInfo.title}</h2><p>{googleCompletion ? "أكمل بياناتك الدراسية لإنشاء حساب الطالب، وبعد الحفظ هتدخل على لوحتك." : stepInfo.subtitle}</p></div>
+        {step === 1 && !googleCompletion && <><GoogleAuthButton next={returnTo} intent="signup" /><div className="auth-divider"><span>أو كمّل بالبريد الإلكتروني</span></div></>}
 
         <form className={`signup-wizard-fields step-${step}`} onSubmit={onSubmit} noValidate>
           {step === 1 && <>
@@ -248,7 +248,7 @@ export default function SignupForm() {
           <div className="signup-wizard-actions">
             {step > 1 && <button type="button" className="signup-wizard-back" onClick={previousStep}><i className="fa-solid fa-arrow-right" /> السابق</button>}
             <button type="submit" className="btn auth-submit signup-wizard-next" disabled={loading}>
-              {loading ? <><i className="fa-solid fa-spinner fa-spin" /> جاري حفظ بياناتك</> : step === 3 ? <>{googleCompletion ? "حفظ بيانات الحساب" : "إنشاء الحساب وإرسال الكود"} <i className={`fa-solid ${googleCompletion ? "fa-circle-check" : "fa-envelope-circle-check"}`} /></> : <>التالي <i className="fa-solid fa-arrow-left" /></>}
+              {loading ? <><i className="fa-solid fa-spinner fa-spin" /> جاري حفظ بياناتك</> : step === 3 ? <>{googleCompletion ? "إنشاء الحساب والمتابعة" : "إنشاء الحساب وإرسال الكود"} <i className={`fa-solid ${googleCompletion ? "fa-circle-check" : "fa-envelope-circle-check"}`} /></> : <>التالي <i className="fa-solid fa-arrow-left" /></>}
             </button>
           </div>
         </form>

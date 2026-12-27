@@ -28,6 +28,14 @@ export default function LoginForm() {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return;
       if (new URLSearchParams(window.location.search).get("google") === "1") {
+        const oauthFlow = new URLSearchParams(window.location.search).get("flow") === "signup" ? "signup" : "login";
+        const createdAt = Date.parse(data.session.user.created_at ?? "");
+        const accountCreatedJustNow = Number.isFinite(createdAt) && Date.now() - createdAt < 5 * 60 * 1000;
+        if (oauthFlow === "login" && accountCreatedJustNow) {
+          await supabase.auth.signOut({ scope: "global" });
+          if (!cancelled) setError("الحساب ده لسه مش مسجل في EduHelp. اختار إنشاء حساب وسجّل بجوجل.");
+          return;
+        }
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("role, phone, parent_phone, grade")
@@ -38,9 +46,10 @@ export default function LoginForm() {
           setError("تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب. حدّث الصفحة للمحاولة مرة أخرى.");
           return;
         }
-        if ((!profile || profile.role === "student") && (!profile?.phone || !profile.parent_phone || profile.grade == null)) {
+        if (oauthFlow === "signup" && (!profile || (profile.role === "student" && (!profile.phone || !profile.parent_phone || profile.grade == null)))) {
           const completion = new URL("/signup", window.location.origin);
           completion.searchParams.set("google", "complete");
+          completion.searchParams.set("flow", "signup");
           if (target !== "/dashboard") completion.searchParams.set("next", target);
           router.replace(completion.pathname + completion.search);
           return;
@@ -95,7 +104,7 @@ export default function LoginForm() {
         <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1>تسجيل الدخول</h1>
         <p className="auth-sub">سجّل دخولك لمتابعة رحلتك التعليمية.</p>
-        <GoogleAuthButton next={returnTo} />
+        <GoogleAuthButton next={returnTo} intent="login" />
         <div className="auth-divider"><span>أو سجّل بالبريد الإلكتروني</span></div>
         <form className="auth-login-form" onSubmit={onSubmit}>
           <div className="field auth-field">
