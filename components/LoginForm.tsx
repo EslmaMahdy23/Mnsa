@@ -115,12 +115,12 @@ export default function LoginForm() {
             <div className="pw-wrap auth-control">
               <i className="fa-solid fa-lock" />
               <input id="password" type={showPw ? "text" : "password"} required dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-              <button type="button" className="pw-toggle" onClick={() => setShowPw((s) => !s)}>
-                {showPw ? "إخفاء" : "إظهار"}
+              <button type="button" className="pw-toggle" aria-label={showPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} title={showPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setShowPw((s) => !s)}>
+                <i className={`fa-solid ${showPw ? "fa-eye-slash" : "fa-eye"}`} aria-hidden="true" />
               </button>
             </div>
           </div>
-          <div style={{ marginBottom: 12 }}>
+          <div className="login-forgot-link">
             <Link href="/forgot-password" className="link-btn">نسيت كلمة السر؟</Link>
           </div>
           {error && <p className="msg-error">{error}</p>}
