@@ -65,6 +65,9 @@
 .study-ai.dark-mode .study-ai-panel{border-color:#2a4459;background:#122233;box-shadow:0 18px 54px #0008}
 .study-ai.dark-mode .study-ai-message{border-color:#2c4458;background:#1b3042;color:#e2eef6}
 .study-ai.dark-mode .study-ai-message.user{border-color:#28627a;background:#19445a;color:#d7f7ff}
+.study-ai-launcher{width:48px;height:48px;font-size:1.05rem}
+.study-ai-panel{bottom:60px}
+@media(max-width:600px){.study-ai .study-ai-launcher{width:44px;height:44px}.study-ai .study-ai-panel{bottom:56px}}
 .study-ai.dark-mode .study-ai-course-results>a,.study-ai.dark-mode .study-ai-teacher-results>a{border-color:#31495d;background:#14283a;color:#edf7ff}
 .study-ai.dark-mode .study-ai-course-results small,.study-ai.dark-mode .study-ai-teacher-results small,.study-ai.dark-mode .study-ai-typing{color:#aabfce}
 .study-ai.dark-mode .study-ai-course-icon,.study-ai.dark-mode .study-ai-teacher-placeholder{background:#203c50;color:#88ddf6}

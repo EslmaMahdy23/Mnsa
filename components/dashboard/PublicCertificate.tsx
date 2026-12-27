@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { SiteLogo } from "@/components/SiteBrand";
 import "./certificates.css";
 
 async function downloadCertificatePdf() {
@@ -116,7 +117,7 @@ export default function PublicCertificate({ token }: { token: string }) {
           left: `${data.certificate_name_x ?? 50}%`, top: `${data.certificate_name_y ?? 48}%`,
           color: data.certificate_name_color ?? "#123B59", fontSize: `${data.certificate_name_size ?? 5.2}cqw`,
         }}>{data.student_name}</span>
-      </div> : <div className="certificate-frame"><div className="certificate-brand">Edu<span>Help</span></div><span className="certificate-award"><i className="fa-solid fa-award" /> شهادة إنجاز</span><h1>شهادة اجتياز</h1><p className="certificate-intro">تشهد منصة EduHelp بأن الطالب/ة</p><h2>{data.student_name}</h2><p className="certificate-intro">قد اجتاز/ت بنجاح</p><h3>{data.exam_title}</h3><p className="certificate-course">{data.course_title}</p><div className="certificate-score"><small>الدرجة</small><bdi>{data.percent}%</bdi></div><div className="certificate-sign"><span>مدرس المادة<strong>{data.teacher_name || "مدرسك"}</strong></span><span>تاريخ الإصدار<strong>{new Date(data.issued_at).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "long" })}</strong></span></div><div className="certificate-seal"><i className="fa-solid fa-check" /></div></div>}
+      </div> : <div className="certificate-frame"><div className="certificate-brand"><SiteLogo className="site-logo-certificate" /></div><span className="certificate-award"><i className="fa-solid fa-award" /> شهادة إنجاز</span><h1>شهادة اجتياز</h1><p className="certificate-intro">تشهد منصة EduHelp بأن الطالب/ة</p><h2>{data.student_name}</h2><p className="certificate-intro">قد اجتاز/ت بنجاح</p><h3>{data.exam_title}</h3><p className="certificate-course">{data.course_title}</p><div className="certificate-score"><small>الدرجة</small><bdi>{data.percent}%</bdi></div><div className="certificate-sign"><span>مدرس المادة<strong>{data.teacher_name || "مدرسك"}</strong></span><span>تاريخ الإصدار<strong>{new Date(data.issued_at).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "long" })}</strong></span></div><div className="certificate-seal"><i className="fa-solid fa-check" /></div></div>}
       <div className="certificate-details"><b>{data.exam_title}</b><span>{data.course_title} · {new Date(data.issued_at).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "long" })}</span></div>
       <button className="certificate-print" onClick={() => void downloadCertificatePdf()}><i className="fa-solid fa-file-pdf" /> تحميل الشهادة PDF للطباعة</button>
     </article> : <div className="tc-page"><div className="tc-empty"><b>الشهادة غير متاحة</b><p>الرابط غير صحيح أو الشهادة لم تعد متاحة.</p></div></div>}

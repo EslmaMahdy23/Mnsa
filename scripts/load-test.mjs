@@ -23,7 +23,7 @@ if (!["http:", "https:"].includes(target.protocol)) {
   console.error("استخدم عنوان HTTP أو HTTPS.");
   process.exit(1);
 }
-if (!Number.isInteger(users) || users < 1 || users > 100) {
+if (!Number.isInteger(users) || users < 1 || users > 250) {
   console.error("عدد المستخدمين لازم يكون من 1 إلى 100.");
   process.exit(1);
 }

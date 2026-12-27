@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { GRADES } from "@/lib/validation";
+import { readCache, writeCache } from "@/lib/cache";
 import "./teachers.css";
 
 type Teacher = {
@@ -27,13 +28,24 @@ export default function TeachersPage() {
   const [subject, setSubject] = useState("all");
 
   useEffect(() => {
+    let cancelled = false;
+    const cached = readCache<Teacher[]>("public", "public-teachers", 60 * 1000);
+    if (cached) {
+      setRows(cached);
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
     import("@/lib/supabase").then(({ supabase }) =>
       supabase.rpc("get_public_teachers").then(({ data, error }) => {
+        if (cancelled) return;
         if (error) console.error("public teachers load failed:", error);
-        setRows((data ?? []) as Teacher[]);
+        const fresh = (data ?? []) as Teacher[];
+        setRows(fresh);
+        if (!error) writeCache("public", "public-teachers", fresh);
         setLoading(false);
       })
     );
+    return () => { cancelled = true; };
   }, []);
 
   const subjects = useMemo(() => Array.from(new Set(rows.flatMap((teacher) => subjectsOf(teacher.subjects)))).sort((a, b) => a.localeCompare(b, "ar")), [rows]);

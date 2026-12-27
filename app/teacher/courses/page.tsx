@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { fmtDate } from "@/lib/admin";
 import { GRADES } from "@/lib/validation";
 import { useProfile } from "@/components/dashboard/ProfileContext";
+import CourseCover from "@/components/CourseCover";
 import type { ApprovalStatus } from "@/components/admin/CourseForm";
 
 type CountRelation = { count: number }[];
@@ -134,7 +135,7 @@ export default function TeacherCoursesPage() {
               <article className="tch-course-card" key={course.id}>
                 <div className="tch-course-card-top">
                   <div className="tch-course-cover">
-                    {course.cover_url ? <img src={course.cover_url} alt="" /> : <i className="fa-solid fa-book-open" />}
+                    <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="tch-course-cover-placeholder" compact />
                   </div>
                   <span className={`tch-course-status ${status.cls}`}><i />{status.text}</span>
                 </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { formatParentReportDate } from "@/components/parent-report/period";
 import styles from "./page.module.css";
+import { SiteLogo } from "@/components/SiteBrand";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -48,7 +49,7 @@ export default async function ParentReportPage({ params }: { params: { token: st
   if (!report) return <main className={styles.page} dir="rtl">
     <section className={styles.invalid}>
       <span className={styles.brandMark}><i className="fa-solid fa-book-open-reader" /></span>
-      <b className={styles.brand}>Edu<span>Help</span></b>
+      <b className={styles.brand}><SiteLogo className="site-logo-parent" /></b>
       <span className={styles.invalidIcon}><i className="fa-solid fa-link-slash" /></span>
       <h1>الرابط غير صالح أو تم إلغاؤه</h1>
       <p>اطلب من مدرس الطالب إنشاء رابط متابعة جديد.</p>
@@ -60,7 +61,7 @@ export default async function ParentReportPage({ params }: { params: { token: st
   return <main className={styles.page} dir="rtl">
     <div className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.brandLine}><span className={styles.brandMark}><i className="fa-solid fa-book-open-reader" /></span><b className={styles.brand}>Edu<span>Help</span></b></div>
+        <div className={styles.brandLine}><span className={styles.brandMark}><i className="fa-solid fa-book-open-reader" /></span><b className={styles.brand}><SiteLogo className="site-logo-parent" /></b></div>
         <h1>مرحبًا ولي أمر الطالب <span>{report.student_first_name}</span></h1>
         <p>ملخص التقدم والنشاط التعليمي للطالب</p>
         <div className={styles.periodBadge}><i className="fa-regular fa-calendar-days" /> نشاط التقرير {periodLabel}</div>

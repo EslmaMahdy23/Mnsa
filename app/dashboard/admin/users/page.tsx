@@ -8,9 +8,7 @@ import { GRADES } from "@/lib/validation";
 import Pagination from "@/components/admin/Pagination";
 import UserEditModal, { type AdminUser } from "@/components/admin/UserEditModal";
 import { useDebounce } from "@/components/admin/useDebounce";
-import ParentReportActions from "@/components/parent-report/ParentReportActions";
-import ParentReportPeriodPicker from "@/components/parent-report/ParentReportPeriodPicker";
-import { defaultParentReportPeriod, type ParentReportPeriod } from "@/components/parent-report/period";
+import "./users.css";
 
 const PAGE_SIZE = 20;
 
@@ -27,8 +25,6 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Row | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [parentLinks, setParentLinks] = useState<Record<string, { token: string; period: ParentReportPeriod | null }>>({});
-  const [reportPeriod, setReportPeriod] = useState<ParentReportPeriod>(defaultParentReportPeriod);
 
   const q = useDebounce(search.trim());
   const reqId = useRef(0); // عشان نتجاهل أي ردّ قديم وصل بعد ردّ أحدث
@@ -51,22 +47,6 @@ export default function AdminUsersPage() {
     }
     setError("");
     const list = (data ?? []) as Row[];
-    const studentIds = list.filter((user) => user.role === "student").map((user) => user.id);
-    if (studentIds.length > 0) {
-      const { data: links, error: linksError } = await supabase.rpc("get_parent_report_links", { p_students: studentIds });
-      if (id !== reqId.current) return;
-      if (linksError) {
-        console.error("get_parent_report_links failed:", linksError);
-        setParentLinks({});
-      } else {
-        setParentLinks(Object.fromEntries((links ?? []).map((link: { student_id: string; token: string; report_from?: string | null; report_to?: string | null }) => [link.student_id, {
-          token: link.token,
-          period: link.report_from && link.report_to ? { from: link.report_from, to: link.report_to } : null,
-        }])));
-      }
-    } else {
-      setParentLinks({});
-    }
     setRows(list);
     setTotal(list[0]?.total_count ?? 0);
   }, [q, role, page]);
@@ -94,7 +74,8 @@ export default function AdminUsersPage() {
   return (
     <>
       <div className="adm-head">
-        <h1>المستخدمين {total > 0 && <span className="adm-sub">({total.toLocaleString("ar-EG-u-nu-latn")})</span>}</h1>
+        <div><h1>المستخدمين</h1><p className="adm-sub">إدارة الحسابات والأدوار وبيانات كل مستخدم في مكان واحد.</p></div>
+        {total > 0 && <span className="admin-users-total"><i className="fa-solid fa-users" /> {total.toLocaleString("ar-EG-u-nu-latn")} حساب</span>}
       </div>
 
       <div className="adm-toolbar">
@@ -126,68 +107,19 @@ export default function AdminUsersPage() {
         </select>
       </div>
 
-      <ParentReportPeriodPicker value={reportPeriod} onChange={setReportPeriod} />
-
       {error && <p className="msg-error">{error}</p>}
 
-      <div className="card adm-table-wrap">
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>الإيميل والهاتف</th>
-              <th>متابعة ولي الأمر</th>
-              <th>السنة</th>
-              <th>كورسات</th>
-              <th>التسجيل</th>
-              <th>الدور</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <strong>{u.full_name || "بدون اسم"}</strong>
-                  {u.id === me.id && <span className="adm-sub"> (أنت)</span>}
-                </td>
-                <td>
-                  <div className="adm-ltr">{u.email}</div>
-                  <div className="adm-sub adm-ltr">{u.phone ?? "—"}</div>
-                </td>
-                <td>{u.role === "student" ? <ParentReportActions
-                  studentId={u.id}
-                  studentName={u.full_name}
-                  parentPhone={u.parent_phone}
-                  initialToken={parentLinks[u.id]?.token}
-                  initialPeriod={parentLinks[u.id]?.period}
-                  selectedPeriod={reportPeriod}
-                /> : "—"}</td>
-                <td>{GRADES.find((g) => g.value === u.grade)?.label ?? "—"}</td>
-                <td>{u.enrollments_count.toLocaleString("ar-EG-u-nu-latn")}</td>
-                <td className="adm-sub">{fmtDate(u.created_at)}</td>
-                <td>
-                  <select
-                    className="adm-inline-select"
-                    value={u.role}
-                    disabled={u.id === me.id || busyId === u.id}
-                    onChange={(e) => changeRole(u, e.target.value)}
-                    aria-label={`دور ${u.full_name || u.email}`}
-                  >
-                    {(["student", "teacher", "admin", "essay_grader", "course_manager", "forum_moderator", "payment_manager", "support_agent"] as const).map((r) => (
-                      <option key={r} value={r} disabled={r === "essay_grader" || r === "course_manager" || r === "forum_moderator" || r === "payment_manager" || r === "support_agent"}>{ROLE_LABEL[r]}</option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <button className="btn btn-outline btn-sm" onClick={() => setEditing(u)}>تعديل</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {loading && rows.length === 0 && <p className="empty">جاري التحميل...</p>}
-        {!loading && rows.length === 0 && !error && <p className="empty">مفيش مستخدمين مطابقين للبحث.</p>}
+      <div className="admin-users-grid">
+        {rows.map((u) => <article className="admin-user-card" key={u.id}>
+          <header className="admin-user-card-head"><span className="admin-user-avatar"><i className={`fa-solid ${u.role === "teacher" ? "fa-chalkboard-user" : u.role === "student" ? "fa-user-graduate" : "fa-user"}`} /></span><div><h2>{u.full_name || "بدون اسم"}{u.id === me.id && <small>أنت</small>}</h2><span className={`admin-user-role role-${u.role}`}>{ROLE_LABEL[u.role]}</span></div><button className="btn btn-outline btn-sm" onClick={() => setEditing(u)}><i className="fa-solid fa-pen" /> تعديل</button></header>
+          <div className="admin-user-contact"><span><i className="fa-regular fa-envelope" /> <b dir="ltr">{u.email || "—"}</b></span><span><i className="fa-solid fa-phone" /> <b dir="ltr">{u.phone || "—"}</b></span></div>
+          <div className="admin-user-facts"><span><small>الصف</small><b>{GRADES.find((g) => g.value === u.grade)?.label ?? "—"}</b></span><span><small>الكورسات</small><b>{u.enrollments_count.toLocaleString("en-US")}</b></span><span><small>تاريخ التسجيل</small><b>{fmtDate(u.created_at)}</b></span></div>
+          <footer className="admin-user-card-footer"><label>الدور<select className="adm-inline-select" value={u.role} disabled={u.id === me.id || busyId === u.id} onChange={(e) => changeRole(u, e.target.value)} aria-label={`دور ${u.full_name || u.email}`}>
+            {(["student", "teacher", "admin", "essay_grader", "course_manager", "forum_moderator", "payment_manager", "support_agent"] as const).map((r) => <option key={r} value={r} disabled={r === "essay_grader" || r === "course_manager" || r === "forum_moderator" || r === "payment_manager" || r === "support_agent"}>{ROLE_LABEL[r]}</option>)}
+          </select></label></footer>
+        </article>)}
+        {loading && rows.length === 0 && <p className="admin-users-empty"><i className="fa-solid fa-circle-notch fa-spin" /> جاري تحميل الحسابات...</p>}
+        {!loading && rows.length === 0 && !error && <p className="admin-users-empty">مفيش حسابات مطابقة للبحث.</p>}
       </div>
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />

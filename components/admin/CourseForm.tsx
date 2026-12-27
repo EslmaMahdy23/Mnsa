@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { adminErrorMessage, isHttpUrl } from "@/lib/admin";
 import { GRADES } from "@/lib/validation";
 import { parseSubjects, teacherCourseGrades } from "@/lib/teacher-application";
+import { COURSE_FORMATS, type CourseFormat } from "@/lib/course-format";
 import { useProfile } from "@/components/dashboard/ProfileContext";
 import "./course-form.css";
 
@@ -24,9 +25,14 @@ export type CourseData = {
   subject?: string | null;
   approval_status?: ApprovalStatus;
   approval_note?: string | null;
+  is_challenge?: boolean;
+  qualifying_exam_id?: string | null;
+  qualifying_percent?: number;
+  course_format?: CourseFormat;
 };
 
 type Teacher = { id: string; full_name: string | null };
+type QualifyingExam = { id: string; title: string; course_id: string; course_title: string };
 
 const COVER_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -39,6 +45,9 @@ export default function CourseForm({ course }: { course?: CourseData }) {
   const isTeacher = me.role === "teacher";
   const approved = !isTeacher || course?.approval_status === "approved";
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [qualifyingExams, setQualifyingExams] = useState<QualifyingExam[]>([]);
+  const [qualifyingExamsLoading, setQualifyingExamsLoading] = useState(false);
+  const [challengeSchemaReady, setChallengeSchemaReady] = useState(false);
   // بيانات تسجيل المدرّس: المواد وسنواته اللي سجّل بيها (null = لسه بتتحمّل)
   const [tinfo, setTinfo] = useState<{ subjects: string[]; grades: number[] } | null>(null);
   const [f, setF] = useState({
@@ -51,11 +60,68 @@ export default function CourseForm({ course }: { course?: CourseData }) {
     price: course ? String(course.price) : "0",
     published: course?.is_published ?? false,
     showOnHome: course?.show_on_home ?? false,
+    isChallenge: course?.is_challenge ?? false,
+    qualifyingExamId: course?.qualifying_exam_id ?? "",
+    qualifyingPercent: String(course?.qualifying_percent ?? 70),
+    courseFormat: course?.course_format ?? "comprehensive",
   });
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const canConfigureChallenge = challengeSchemaReady && (me.role === "admin" || (isTeacher && !course));
+
+  useEffect(() => {
+    if (me.role !== "admin" && !isTeacher) return;
+    supabase.from("courses").select("is_challenge").limit(1).then(({ error: err }) => {
+      setChallengeSchemaReady(!err);
+    });
+  }, [isTeacher, me.role]);
+
+  useEffect(() => {
+    if (!canConfigureChallenge) return;
+    let cancelled = false;
+    async function loadQualifyingExams() {
+      setQualifyingExamsLoading(true);
+      setQualifyingExams([]);
+      const { data: teacherCourses, error: coursesError } = await supabase
+        .from("courses").select("id, title").eq("teacher_id", f.teacherId);
+      if (cancelled) return;
+      if (coursesError) {
+        console.error("challenge source courses load failed:", coursesError);
+        setQualifyingExamsLoading(false);
+        return;
+      }
+      const courseIds = (teacherCourses ?? []).map((item) => item.id as string);
+      if (!courseIds.length) {
+        setQualifyingExamsLoading(false);
+        return;
+      }
+      const courseTitles = new Map((teacherCourses ?? []).map((item) => [item.id as string, item.title as string]));
+      const { data, error: examError } = await supabase
+        .from("exams")
+        .select("id, title, course_id")
+        .in("course_id", courseIds)
+        .eq("is_published", true)
+        .eq("approval_status", "approved")
+        .gt("question_count", 0)
+        .order("created_at", { ascending: false });
+      if (cancelled) return;
+      setQualifyingExamsLoading(false);
+      if (examError) {
+        console.error("challenge qualifying exams load failed:", examError);
+        return;
+      }
+      setQualifyingExams((data ?? []).map((exam) => ({
+        id: exam.id,
+        title: exam.title,
+        course_id: exam.course_id as string,
+        course_title: courseTitles.get(exam.course_id as string) ?? "الكورس",
+      })));
+    }
+    void loadQualifyingExams();
+    return () => { cancelled = true; };
+  }, [canConfigureChallenge, f.teacherId]);
 
   // المدرّسين والأدمن بس (من الـ view العام). المدرّس نفسه مايحتاجش القايمة.
   useEffect(() => {
@@ -130,6 +196,8 @@ export default function CourseForm({ course }: { course?: CourseData }) {
     if (f.title.trim().length < 3) return "اكتب عنوان الكورس (3 حروف على الأقل)";
     if (f.coverUrl.trim() && !isHttpUrl(f.coverUrl.trim())) return "رابط الصورة لازم يبدأ بـ https://";
     if (!f.teacherId) return "اختار المدرّس";
+    if (f.isChallenge && !f.qualifyingExamId) return "اختار امتحان التصفية للكورس";
+    if (f.isChallenge && (!Number.isInteger(Number(f.qualifyingPercent)) || Number(f.qualifyingPercent) < 1 || Number(f.qualifyingPercent) > 100)) return "اختار نسبة تأهيل بين 1 و100";
     if (isTeacher) {
       if (!tinfo) return "استنى لحظة لحد ما بيانات تسجيلك تتحمّل";
       if (f.subject.trim().length < 2) return "اختار مادة الكورس";
@@ -156,6 +224,7 @@ export default function CourseForm({ course }: { course?: CourseData }) {
       cover_url: f.coverUrl.trim() || null,
       teacher_id: f.teacherId,
       grade: f.grade ? Number(f.grade) : null,
+      course_format: f.courseFormat,
     };
 
     const teacherPayload = { ...basePayload, subject: f.subject.trim() || null, is_published: f.published };
@@ -164,6 +233,11 @@ export default function CourseForm({ course }: { course?: CourseData }) {
       price,
       is_published: f.published,
       show_on_home: f.showOnHome,
+      ...(me.role === "admin" && challengeSchemaReady ? {
+        is_challenge: f.isChallenge,
+        qualifying_exam_id: f.isChallenge ? f.qualifyingExamId : null,
+        qualifying_percent: f.isChallenge ? Number(f.qualifyingPercent) : 70,
+      } : {}),
     };
 
     if (course) {
@@ -180,25 +254,37 @@ export default function CourseForm({ course }: { course?: CourseData }) {
     }
 
     if (isTeacher) {
-      const { data: courseId, error: requestError } = await supabase.rpc("teacher_create_course_request", {
-        p_title: basePayload.title,
-        p_description: basePayload.description,
-        p_cover_url: basePayload.cover_url,
-        p_subject: teacherPayload.subject,
-        p_grade: basePayload.grade,
-      });
+      const { data: courseId, error: requestError } = f.isChallenge
+        ? await supabase.rpc("teacher_create_challenge_course_request", {
+          p_title: basePayload.title,
+          p_description: basePayload.description,
+          p_cover_url: basePayload.cover_url,
+          p_subject: teacherPayload.subject,
+          p_grade: basePayload.grade,
+          p_qualifying_exam: f.qualifyingExamId,
+          p_qualifying_percent: Number(f.qualifyingPercent),
+          p_course_format: f.courseFormat,
+        })
+        : await supabase.rpc("teacher_create_course_request", {
+          p_title: basePayload.title,
+          p_description: basePayload.description,
+          p_cover_url: basePayload.cover_url,
+          p_subject: teacherPayload.subject,
+          p_grade: basePayload.grade,
+          p_course_format: f.courseFormat,
+        });
       setLoading(false);
       if (requestError || !courseId) {
         console.error("teacher course request failed:", requestError);
         if (requestError?.code === "PGRST202" || requestError?.code === "42883") {
-          return setError("شغّل تحديث طلبات الكورسات 88_course_request_workflow_and_teacher_notifications.sql في Supabase الأول.");
+          return setError("شغّل ملف supabase/95_course_formats.sql في Supabase الأول، ثم جرّب تاني.");
         }
         return setError(requestError?.message?.includes("subject_required")
           ? "اختار مادة الكورس قبل الإرسال."
           : "مقدرناش نبعت الكورس للأدمن. راجع البيانات وحاول تاني.");
       }
       try { sessionStorage.setItem("eduhelp:course-request-sent", "1"); } catch {}
-      router.push("/teacher/courses");
+      router.push(f.isChallenge ? `/teacher/courses/${courseId}` : "/teacher/courses");
       return;
     }
 
@@ -213,7 +299,10 @@ export default function CourseForm({ course }: { course?: CourseData }) {
   }
 
   // لو عمود المادة لسه مش موجود يبقى ملف 53 ما اتشغّلش
-  function courseSaveError(err: { code?: string } | null, fallback: string) {
+  function courseSaveError(err: { code?: string; message?: string } | null, fallback: string) {
+    if (err?.message?.includes("course_format")) {
+      return "شغّل ملف supabase/95_course_formats.sql في Supabase الأول، ثم جرّب تاني.";
+    }
     if (err?.code === "42703" || err?.code === "PGRST204") {
       return "لازم تشغّل ملف supabase/53_course_approval.sql في Supabase الأول";
     }
@@ -230,6 +319,7 @@ export default function CourseForm({ course }: { course?: CourseData }) {
       ? GRADES.filter((g) => teacherGrades.includes(g.value) || String(g.value) === f.grade)
       : GRADES;
   const showAllYears = !isTeacher || teacherGrades.length === 0;
+  const eligibleQualifierExams = qualifyingExams;
 
   return (
     <form className={`course-form${isTeacher ? " course-form-teacher" : ""}`} onSubmit={onSubmit} noValidate>
@@ -291,6 +381,58 @@ export default function CourseForm({ course }: { course?: CourseData }) {
       </div>
       </div>
 
+      <section className="course-format-config">
+        <div className="field">
+          <label htmlFor="c-course-format">نوع الكورس</label>
+          <select id="c-course-format" value={f.courseFormat} onChange={(event) => {
+            setOk("");
+            setF({ ...f, courseFormat: event.target.value as CourseFormat });
+          }}>
+            {COURSE_FORMATS.filter((format) => format.id !== "all").map((format) => (
+              <option key={format.id} value={format.id}>{format.label}</option>
+            ))}
+          </select>
+          <p className="hint">اختيارك هيساعد الطالب يلاقي الكورس بسهولة في التصنيفات.</p>
+        </div>
+      </section>
+
+      {canConfigureChallenge && (
+        <section className="course-challenge-config">
+          <label className="adm-check course-challenge-toggle">
+            <input
+              type="checkbox"
+              checked={f.isChallenge}
+              onChange={(event) => {
+                setOk("");
+                setF({ ...f, isChallenge: event.target.checked });
+              }}
+            />
+            <span><b>كورس تحدّي بتأهيل</b><small>يظهر للطالب في كورساته المتاحة بعد تحقيق النسبة المطلوبة في امتحان محدد.</small></span>
+          </label>
+          {f.isChallenge && <div className="course-challenge-fields">
+            <div className="field">
+              <label htmlFor="c-qualifying-exam">امتحان التصفية</label>
+              <select id="c-qualifying-exam" value={f.qualifyingExamId} onChange={(event) => {
+                setOk("");
+                setF({ ...f, qualifyingExamId: event.target.value });
+              }} disabled={qualifyingExamsLoading}>
+                <option value="">{qualifyingExamsLoading ? "جاري تحميل الامتحانات..." : "اختار امتحانًا منشورًا"}</option>
+                {eligibleQualifierExams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title} — {exam.course_title}</option>)}
+              </select>
+              {!qualifyingExamsLoading && eligibleQualifierExams.length === 0 && <small className="course-challenge-hint">لا توجد امتحانات منشورة لهذا المدرس. انشر امتحانًا في أحد كورساتك أولًا.</small>}
+            </div>
+            <div className="field">
+              <label htmlFor="c-qualifying-percent">نسبة التأهل</label>
+              <div className="course-challenge-percent"><input id="c-qualifying-percent" type="number" min="1" max="100" step="1" value={f.qualifyingPercent} onChange={(event) => {
+                setOk("");
+                setF({ ...f, qualifyingPercent: event.target.value });
+              }} /><span>% أو أكثر</span></div>
+            </div>
+          </div>}
+        </section>
+      )}
+      {course?.is_challenge && !canConfigureChallenge && <p className="course-challenge-readonly"><i className="fa-solid fa-trophy" /> هذا كورس تحدّي؛ شرط التأهل يحدده الأدمن.</p>}
+
       {isTeacher && (
         <div className="course-form-section">
         <div className="course-form-section-head"><span><i className="fa-solid fa-graduation-cap" /></span><div><b>تصنيف الكورس</b><small>المادة والسنة الدراسية من بيانات تسجيلك</small></div></div>
@@ -318,7 +460,10 @@ export default function CourseForm({ course }: { course?: CourseData }) {
       <div className="field-row course-field-row">
         <div className="field">
           <label htmlFor="c-teacher">المدرّس</label>
-          <select id="c-teacher" value={f.teacherId} onChange={set("teacherId")} disabled={isTeacher}>
+          <select id="c-teacher" value={f.teacherId} onChange={(event) => {
+            setOk("");
+            setF({ ...f, teacherId: event.target.value, qualifyingExamId: "" });
+          }} disabled={isTeacher}>
             {isTeacher ? (
               <option value={f.teacherId}>أنت (مدرّس الكورس)</option>
             ) : (

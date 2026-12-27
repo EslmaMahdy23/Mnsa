@@ -8,12 +8,17 @@
 .catalog-kicker { display: inline-flex; align-items: center; gap: 8px; color: #078dc9; font-size: .82rem; font-weight: 800; }
 .catalog-heading h1 { margin: 8px 0 4px; font-family: 'Cairo','Tajawal',sans-serif; font-size: clamp(2rem,4vw,3rem); font-weight: 900; }
 .catalog-heading p { margin: 0; color: #718097; }
-.catalog-filters { display: flex; align-items: end; gap: 14px; max-width: 1100px; margin: 0 auto 24px; padding: 16px; border: 1px solid #e2ebf2; border-radius: 18px; background: rgba(255,255,255,.88); box-shadow: 0 8px 25px rgba(35,91,132,.06); }
+.catalog-filters { display: flex; align-items: flex-end; gap: 14px; max-width: 1100px; margin: 0 auto 24px; padding: 16px; border: 1px solid #e2ebf2; border-radius: 18px; background: rgba(255,255,255,.88); box-shadow: 0 8px 25px rgba(35,91,132,.06); }
 .catalog-filters label { display: grid; gap: 7px; flex: 1; min-width: 0; }
 .catalog-filters label > span { display: flex; align-items: center; gap: 7px; color: #445571; font-size: .8rem; font-weight: 800; }
 .catalog-filters label > span i { color: #168fc7; }
 .catalog-filters select { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #dbe5ed; border-radius: 11px; color: #263650; background: #fff; font: inherit; font-size: .88rem; }
 .catalog-count { padding: 0 5px 10px; color: #168fc7; font-size: .83rem; font-weight: 800; white-space: nowrap; }
+.catalog-course-format-tabs { max-width: 1100px; justify-content: flex-start; margin-bottom: 20px; }
+.catalog-course-format-tabs button { min-height: 40px; padding: 8px 15px; border: 1px solid #d6e1eb; border-radius: 12px; background: #fff; color: #53647c; font: inherit; font-size: .82rem; font-weight: 850; cursor: pointer; transition: color .18s,background .18s,border-color .18s,transform .18s; }
+.catalog-course-format-tabs button:hover { transform: translateY(-1px); border-color: #83c9eb; color: #087fab; }
+.catalog-course-format-tabs button.active { border-color: var(--primary); background: var(--primary); color: #fff; box-shadow: 0 7px 16px #078fd429; }
+.catalog-format-badge { padding: 4px 8px; border: 1px solid #d6ebf4; border-radius: 999px; background: #eff9fd; color: #087da8; font-weight: 800; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 18px; max-width: 1100px; margin: auto; }
 .catalog-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e2eaf1; border-radius: 17px; color: inherit; text-decoration: none; background: #fff; box-shadow: 0 7px 22px rgba(22,63,98,.06); transition: transform .2s ease,box-shadow .2s ease; animation: catalogCardIn .5s backwards; }
 .catalog-card:nth-child(3n + 2) { animation-delay: .08s; }
@@ -23,7 +28,7 @@
 .catalog-card:focus-visible { outline: 3px solid #56bdeb; outline-offset: 3px; }
 .catalog-cover { position: relative; display: grid; place-items: center; aspect-ratio: 16/9; overflow: hidden; color: #138bc3; background: #eaf5fb; font-size: 2.5rem; }
 .catalog-cover img { width: 100%; height: 100%; object-fit: cover; }
-.catalog-price { position: absolute; top: 10px; inset-inline-start: 10px; padding: 5px 11px; border-radius: 99px; color: #fff; background: #168fc7; font-size: .77rem; font-weight: 800; }
+.catalog-price { position: absolute; top: auto; right: auto; bottom: 8px; left: 8px; padding: 3px 8px; border-radius: 8px; color: #fff; background: #168fc7; font-size: .68rem; font-weight: 800; }
 .catalog-price.free { background: #13a77d; }
 .catalog-card-body { display: flex; flex: 1; flex-direction: column; padding: 14px 15px 12px; }
 .catalog-card-body h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; line-height: 1.6; }
@@ -40,6 +45,9 @@
 .eh.dark-mode .catalog-filters select { border-color: #34415b; color: #e8ecf8; background: #10182a; }
 .eh.dark-mode .catalog-heading p,.eh.dark-mode .catalog-meta,.eh.dark-mode .catalog-card-body > p,.eh.dark-mode .catalog-card-footer,.eh.dark-mode .catalog-state { color: #a0aec7; }
 .eh.dark-mode .catalog-card-footer { border-color: #26334c; }
+.eh.dark-mode .catalog-format-badge { border-color: #294b61; background: #142b3b; color: #8bdcff; }
+.eh.dark-mode .catalog-course-format-tabs button { border-color: #34415b; background: #151e31; color: #c2d2df; }
+.eh.dark-mode .catalog-course-format-tabs button.active { border-color: #168fc7; background: #087fab; color: #fff; }
 @media (max-width: 640px) {
   .course-catalog { padding: 95px 14px 46px; }
   .catalog-filters { flex-wrap: wrap; padding: 12px; }

@@ -9,6 +9,7 @@ import LessonsManager from "@/components/admin/LessonsManager";
 import CourseExams from "@/components/admin/CourseExams";
 import EnrollmentsManager from "@/components/admin/EnrollmentsManager";
 import { useProfile } from "@/components/dashboard/ProfileContext";
+import CourseCover from "@/components/CourseCover";
 
 function CollapsibleCoursePanel({
   id, icon, title, description, open, onToggle, children,
@@ -51,10 +52,20 @@ export default function AdminCoursePage() {
   useEffect(() => {
     supabase
       .from("courses")
-      .select("id, title, description, cover_url, teacher_id, grade, price, is_published, show_on_home")
+      .select("id, title, description, cover_url, teacher_id, grade, price, is_published, show_on_home, is_challenge, qualifying_exam_id, qualifying_percent, course_format")
       .eq("id", id)
       .maybeSingle()
-      .then(({ data, error: err }) => {
+      .then(async ({ data, error: err }) => {
+        if (err && /course_format|is_challenge|qualifying_exam_id|qualifying_percent|schema cache/i.test(err.message)) {
+          const fallback = await supabase.from("courses")
+            .select("id, title, description, cover_url, teacher_id, grade, price, is_published, show_on_home")
+            .eq("id", id).maybeSingle();
+          if (!fallback.error) {
+            setLoading(false);
+            setCourse(fallback.data as CourseData | null);
+            return;
+          }
+        }
         setLoading(false);
         if (err) {
           console.error("course load failed:", err);
@@ -81,10 +92,7 @@ export default function AdminCoursePage() {
 
       <header className="admin-course-hero">
         <div className="admin-course-cover">
-          {course.cover_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={course.cover_url} alt="" />
-          ) : <i className="fa-solid fa-book-open" />}
+          <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="admin-course-cover-placeholder" />
         </div>
         <div className="admin-course-overview">
           <span className={`adm-badge ${course.is_published ? "ok" : "draft"}`}>

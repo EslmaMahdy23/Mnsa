@@ -18,6 +18,7 @@ type Exam = {
   pass_percent: number;
   question_count: number;
   total_points: number;
+  course_id: string | null;
   course: { title: string } | null;
 };
 type Attempt = { exam_id: string | null; submitted_at: string | null; percent: number | null; passed: boolean | null };
@@ -36,7 +37,7 @@ export default function ExamsPage() {
       const [e, a] = await Promise.all([
         supabase
           .from("exams")
-          .select("id, title, description, grade, duration_minutes, pass_percent, question_count, total_points, course:courses(title)")
+          .select("id, title, description, grade, duration_minutes, pass_percent, question_count, total_points, course_id")
           .eq("is_published", true)
           .gt("question_count", 0)
           .order("created_at", { ascending: false })
@@ -45,16 +46,25 @@ export default function ExamsPage() {
       ]);
       if (cancelled) return;
       setLoading(false);
-      if (e.error || a.error) {
-        console.error("exams load failed:", e.error ?? a.error);
-        return setError(examErrorMessage(e.error ?? a.error, "مقدرناش نحمّل الامتحانات، جرّب تحدّث الصفحة"));
+      if (e.error) {
+        console.error("exams load failed:", e.error);
+        return setError(examErrorMessage(e.error, "مقدرناش نحمّل الامتحانات، جرّب تحدّث الصفحة"));
       }
+      if (a.error) console.error("exam attempts load failed:", a.error);
       const map: Record<string, Attempt> = {};
       ((a.data ?? []) as Attempt[]).forEach((x) => {
         if (x.exam_id) map[x.exam_id] = x;
       });
-      setAttempts(map);
-      setExams((e.data ?? []) as unknown as Exam[]);
+      setAttempts(a.error ? {} : map);
+      const examRows = (e.data ?? []) as Omit<Exam, "course">[];
+      const courseIds = [...new Set(examRows.map((exam) => exam.course_id).filter((id): id is string => Boolean(id)))];
+      const { data: courseRows, error: courseError } = courseIds.length
+        ? await supabase.from("courses").select("id, title").in("id", courseIds)
+        : { data: [], error: null };
+      if (cancelled) return;
+      if (courseError) console.error("exam course labels load failed:", courseError);
+      const courseTitles = new Map((courseRows ?? []).map((course) => [course.id as string, course.title as string]));
+      setExams(examRows.map((exam) => ({ ...exam, course: exam.course_id && courseTitles.has(exam.course_id) ? { title: courseTitles.get(exam.course_id)! } : null })));
     }
     load();
     return () => {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useProfile, ROLE_LABEL } from "@/components/dashboard/ProfileContext";
+import CourseCover from "@/components/CourseCover";
 import { useMyEnrollments } from "@/components/dashboard/billing/useMyEnrollments";
 import { GRADES } from "@/lib/validation";
 import { fmtDateTime } from "@/lib/billing";
@@ -91,12 +92,7 @@ export default function Dashboard() {
               return (
                 <article className="course-card dashboard-home-course" key={r.course_id}>
                   <div className="course-cover dashboard-home-cover">
-                    {c.cover_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.cover_url} alt={c.title} loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="course-ph"><i className="fa-solid fa-book-open" /></div>
-                    )}
+                    <CourseCover src={c.cover_url} alt={c.title} placeholderClassName="course-ph" />
                   </div>
                   <div className="course-body">
                     <h3>{c.title}</h3>

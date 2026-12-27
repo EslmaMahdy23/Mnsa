@@ -2,6 +2,7 @@
 
 import { useBalance } from "@/components/dashboard/ProfileContext";
 import WalletTopup from "@/components/dashboard/WalletTopup";
+import WalletActivity from "@/components/dashboard/WalletActivity";
 import { fmtMoney } from "@/lib/wallet";
 import "./wallet.css";
 
@@ -25,10 +26,11 @@ export default function WalletPage() {
           <div><span className="wallet-spotlight-label">الرصيد المتاح</span><strong>{balance === null ? "—" : fmtMoney(balance)}</strong><small>تقدر تستخدم رصيدك للاشتراك في الكورسات</small></div>
           <span className="wallet-spotlight-art"><i className="fa-solid fa-coins" /></span>
         </div>
-        <div className="wallet-spotlight-bottom"><span><i className="fa-solid fa-shield-halved" /> رصيدك محفوظ في حسابك</span><span>MN<span className="wallet-spotlight-dot">.</span>SA</span></div>
+        <div className="wallet-spotlight-bottom"><span><i className="fa-solid fa-shield-halved" /> رصيدك محفوظ في حسابك</span></div>
       </section>
 
       <WalletTopup />
+      <WalletActivity />
     </main>
   );
 }

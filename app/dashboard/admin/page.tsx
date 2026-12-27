@@ -8,6 +8,8 @@ import { adminErrorMessage } from "@/lib/admin";
 type Stats = {
   students: number; teachers: number; admins: number; courses: number;
   published: number; lessons: number; enrollments: number; pending_topups: number;
+  pending_course_requests?: number; pending_exam_requests?: number;
+  pending_teacher_applications?: number; open_support_tickets?: number;
 };
 type Action = { href: string; title: string; description: string; icon: string; badge?: "pending_topups" };
 
@@ -20,11 +22,13 @@ const GROUPS: { title: string; description: string; actions: Action[] }[] = [
     { href: "/dashboard/admin/courses/new", title: "إضافة كورس", description: "ابدأ كورسًا جديدًا وأضف دروسه.", icon: "fa-circle-plus" },
     { href: "/dashboard/admin/exams", title: "الامتحانات والنتائج", description: "أدر الامتحانات وتابع محاولات الطلاب.", icon: "fa-file-circle-question" },
     { href: "/dashboard/admin/platform-status", title: "حالة المنصة", description: "تابع مؤشرات التشغيل والتنبيهات وأحدث الأحداث.", icon: "fa-shield-halved" },
+    { href: "/dashboard/admin/security-audit", title: "الفحص الأمني", description: "افحص الصفحات وترويسات الأمان وحماية المسارات.", icon: "fa-user-secret" },
     { href: "/dashboard/admin/teachers", title: "المدرسون", description: "راجع ملفات المدرسين وكورساتهم وأعداد الطلاب.", icon: "fa-chalkboard-user" },
     { href: "/dashboard/admin/lecture-schedules", title: "جداول المحاضرات", description: "أضف مواعيد المحاضرات وتفاصيلها.", icon: "fa-calendar-days" },
   ] },
   { title: "الطلاب والتواصل", description: "تابع حسابات الطلاب وطلبات الدعم ورسائل المنصة.", actions: [
     { href: "/dashboard/admin/users", title: "حسابات المستخدمين", description: "ابحث وعدّل البيانات والصلاحيات.", icon: "fa-users" },
+    { href: "/dashboard/admin/parent-reports", title: "متابعة أولياء الأمور", description: "أنشئ روابط تقارير الطلاب وأرسلها لأولياء الأمور.", icon: "fa-user-shield" },
     { href: "/dashboard/admin/notifications", title: "إشعارات الطلاب", description: "تحكم في الإشعارات وشاهد سجل الإرسال.", icon: "fa-bell" },
     { href: "/dashboard/admin/support", title: "مركز المساعدة", description: "تابع تذاكر الطلاب ورد عليهم.", icon: "fa-headset" },
     { href: "/dashboard/admin/forum", title: "إدارة المنتدى", description: "راجع أسئلة الطلاب وردودهم.", icon: "fa-comments" },
@@ -67,6 +71,14 @@ export default function AdminHome() {
     { label: "اشتراكات الطلاب", value: stats?.enrollments, icon: "fa-users" },
     { label: "طلبات شحن معلقة", value: stats?.pending_topups, icon: "fa-wallet", alert: Boolean(stats?.pending_topups) },
   ];
+  const queues = [
+    { href: "/dashboard/admin/course-requests", title: "طلبات الكورسات", value: stats?.pending_course_requests, icon: "fa-layer-group", detail: "تنتظر مراجعتك" },
+    { href: "/dashboard/admin/exam-requests", title: "طلبات الامتحانات", value: stats?.pending_exam_requests, icon: "fa-file-circle-check", detail: "تنتظر مراجعتك" },
+    { href: "/dashboard/admin/teacher-applications", title: "طلبات المدرسين", value: stats?.pending_teacher_applications, icon: "fa-chalkboard-user", detail: "تنتظر مراجعتك" },
+    { href: "/dashboard/admin/topups", title: "طلبات الشحن", value: stats?.pending_topups, icon: "fa-wallet", detail: "تنتظر المراجعة" },
+    { href: "/dashboard/admin/support", title: "تذاكر الدعم", value: stats?.open_support_tickets, icon: "fa-headset", detail: "غير مغلقة" },
+  ];
+  const queueCountsReady = queues.every((item) => typeof item.value === "number");
 
   return <main className="admin-home">
     <header className="admin-home-hero">
@@ -78,6 +90,19 @@ export default function AdminHome() {
 
     <section className="admin-home-metrics" aria-label="ملخص المنصة">
       {metrics.map((metric) => <article key={metric.label} className={`admin-home-metric${metric.alert ? " is-alert" : ""}`}><span><i className={`fa-solid ${metric.icon}`} /></span><div><small>{metric.label}</small><b>{num(metric.value)}</b></div></article>)}
+    </section>
+
+    <section className="admin-home-queue" aria-labelledby="admin-home-queue-title">
+      <header><div><h2 id="admin-home-queue-title">مراجعات ومتابعات</h2><p>المهام اللي محتاجة مراجعة أو متابعة من مكان واحد.</p></div><i className="fa-solid fa-list-check" /></header>
+      {!queueCountsReady && stats && <p className="admin-home-schema-note">شغّل <b>supabase/91_admin_dashboard_queue_counts.sql</b> لإظهار العدادات الحالية.</p>}
+      <div className="admin-home-queue-grid">{queues.map((item) => {
+        const pending = Number(item.value ?? 0);
+        return <Link href={item.href} className={`admin-home-queue-item${pending > 0 ? " has-pending" : ""}`} key={item.href}>
+          <span className="admin-home-queue-icon"><i className={`fa-solid ${item.icon}`} /></span>
+          <span className="admin-home-queue-copy"><b>{item.title}</b><small>{item.detail}</small></span>
+          <strong>{num(item.value)}</strong><i className="fa-solid fa-arrow-left admin-home-action-arrow" />
+        </Link>;
+      })}</div>
     </section>
 
     <div className="admin-home-groups">

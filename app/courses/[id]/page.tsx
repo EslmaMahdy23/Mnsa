@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { GRADES } from "@/lib/validation";
+import CourseCover from "@/components/CourseCover";
 import CourseContentSummary from "@/components/CourseContentSummary";
 import "../../dashboard/courses/course-view.css";
 import "./public-course.css";
 import "@/components/course-content-summary.css";
 
-type PublicItem = { type: "video" | "file" | "exam"; id: string; title: string; questions?: number; minutes?: number | null; position?: number };
+type PublicItem = { type: "video" | "file" | "exam"; id: string; title: string; questions?: number; minutes?: number | null; position?: number; free_preview?: boolean };
 type PublicSection = { id: string; title: string; description: string | null; items: PublicItem[] };
 type PublicCourse = {
   id: string; title: string; description: string | null; cover_url: string | null;
@@ -25,6 +26,10 @@ export default function PublicCoursePage() {
   const [signedIn, setSignedIn] = useState(false);
   const [teacherPreview, setTeacherPreview] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  function openFreePreview(item: PublicItem) {
+    const destination = `/courses/${id}/preview/${item.id}`;
+    router.push(signedIn ? destination : `/login?next=${encodeURIComponent(destination)}`);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +38,20 @@ export default function PublicCoursePage() {
       const { data: sessionData } = await supabase.auth.getSession();
       if (cancelled) return;
       setSignedIn(Boolean(sessionData.session));
+      if (sessionData.session?.user) {
+        const { data: enrollment, error: enrollmentError } = await supabase
+          .from("enrollments")
+          .select("course_id")
+          .eq("course_id", id)
+          .eq("user_id", sessionData.session.user.id)
+          .maybeSingle();
+        if (cancelled) return;
+        if (enrollment) {
+          router.replace(`/dashboard/courses/${id}`);
+          return;
+        }
+        if (enrollmentError) console.warn("course enrollment check unavailable:", enrollmentError.message);
+      }
       if (previewRequested && sessionData.session?.user) {
         const ownerId = sessionData.session.user.id;
         const { data: ownCourse, error: ownCourseError } = await supabase.from("courses")
@@ -97,7 +116,7 @@ export default function PublicCoursePage() {
   }, [id]);
 
   function continueToCourse() {
-    const target = `/dashboard/courses/${id}`;
+    const target = teacherPreview ? `/dashboard/courses/${id}` : `/dashboard/courses/${id}/checkout`;
     router.push(signedIn ? target : `/login?next=${encodeURIComponent(target)}`);
   }
 
@@ -154,10 +173,15 @@ export default function PublicCoursePage() {
                       const icon = item.type === "exam" ? "fa-clipboard-list" : item.type === "file" ? "fa-file-pdf" : "fa-video";
                       const kind = item.type === "exam" ? "امتحان" : item.type === "file" ? "ملف PDF" : "فيديو";
                       return (
-                        <div className="cv-item cv-item-locked public-course-item" key={item.id} aria-disabled="true">
+                        <div className={`cv-item public-course-item${item.free_preview && item.type !== "exam" ? " is-free-preview" : " cv-item-locked"}`} key={item.id}>
                           <span className="cv-locked-item-name"><i className={"fa-solid " + icon} /><span>{item.title}<small>{kind}</small></span></span>
-                          <span className="cv-locked-item-status"><b>متاح بعد الاشتراك</b><i className="fa-solid fa-lock" aria-hidden="true" /></span>
-                          <i className="fa-solid fa-lock cv-locked-item-chevron" aria-hidden="true" />
+                          {item.free_preview && item.type !== "exam" ? (
+                            <button className="public-free-preview-button" type="button" onClick={() => openFreePreview(item)}>
+                              <i className={`fa-solid ${signedIn ? item.type === "file" ? "fa-file-arrow-down" : "fa-circle-play" : "fa-lock"}`} />
+                              {signedIn ? item.type === "file" ? "جرّب الدرس" : "شاهد مجانًا" : "سجّل الدخول للمعاينة"}
+                            </button>
+                          ) : <span className="cv-locked-item-status"><b>متاح بعد الاشتراك</b><i className="fa-solid fa-lock" aria-hidden="true" /></span>}
+                          {!(item.free_preview && item.type !== "exam") && <i className="fa-solid fa-lock cv-locked-item-chevron" aria-hidden="true" />}
                         </div>
                       );
                     })}
@@ -171,14 +195,15 @@ export default function PublicCoursePage() {
         <aside className="cv-aside">
           <section className="cv-card">
             <div className="cv-cover">
-              {course.cover_url ? <img src={course.cover_url} alt={course.title} /> : <div className="cv-ph"><i className="fa-solid fa-book-open-reader" /></div>}
+              <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="cv-ph" />
             </div>
             <div className="public-course-price">{Number(course.price) === 0 ? "كورس مجاني" : Number(course.price).toLocaleString("ar-EG-u-nu-latn") + " جنيه"}</div>
             <div className="cv-locked public-course-access"><i className="fa-solid fa-lock" /> معاينة للعناوين فقط. اشترك لفتح الدروس والملفات والامتحانات.</div>
-            <button className="btn cv-start" onClick={continueToCourse}>{signedIn ? "افتح الكورس" : "سجّل أو أنشئ حساب"} <i className="fa-solid fa-arrow-left" /></button>
+            <button className="btn cv-start" onClick={continueToCourse}>{teacherPreview ? "افتح الكورس" : signedIn ? Number(course.price) === 0 ? "اشترك مجانًا" : "اشترك في الكورس" : "سجّل واشترك في الكورس"} <i className="fa-solid fa-arrow-left" /></button>
             <p className="public-course-join-note">{Number(course.price) === 0 ? "التسجيل في الكورس مجاني" : "سجّل الدخول لمتابعة خطوات الاشتراك"}</p>
           </section>
         </aside>
-      </div>    </main>
+      </div>
+    </main>
   );
 }

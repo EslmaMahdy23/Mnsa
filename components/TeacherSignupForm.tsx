@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SiteLogo } from "@/components/SiteBrand";
 import { supabase } from "@/lib/supabase";
 import { cleanPhone, isEgPhone, toEnDigits } from "@/lib/validation";
 import {
@@ -288,7 +289,7 @@ export default function TeacherSignupForm() {
       <div className="auth-wrap auth-screen auth-screen-signup">
         <div className="card auth-card wide signup-wizard-card">
           <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
-          <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+          <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
           <h1 className="signup-welcome">تأكيد البريد</h1>
           <p className="auth-sub">آخر خطوة قبل إرسال طلبك للمدرس.</p>
           <TeacherWizardProgress step={4} />
@@ -363,7 +364,7 @@ export default function TeacherSignupForm() {
     <div className="auth-wrap auth-screen auth-screen-signup auth-screen-teacher">
       <div className="card auth-card wide signup-wizard-card">
         <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
-        <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+        <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1 className="signup-welcome">التسجيل كمدرّس</h1>
         <p className="auth-sub">
           املا بياناتك بدقة زي ما هي في البطاقة. هنراجع الطلب وبعد الموافقة هيتفعّل حسابك كمدرّس.

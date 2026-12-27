@@ -6,13 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { ProfileContext, type Profile } from "./ProfileContext";
 import { fmtMoney } from "@/lib/wallet";
-import LoadingState from "@/components/dashboard/LoadingState";
 import StudentNotifications from "@/components/dashboard/StudentNotifications";
 import StudentSupportWidget from "@/components/dashboard/StudentSupportWidget";
 import StudyAssistant from "@/components/dashboard/StudyAssistant";
 import TeacherApplicationGate from "@/components/dashboard/TeacherApplicationGate";
 import { clearAllCache, keepOnlyUser, readCache, writeCache } from "@/lib/cache";
 import { DEFAULT_STUDENT_DASHBOARD, parseStudentDashboardSettings, type StudentDashboardNavKey } from "@/lib/student-dashboard";
+import { SiteLogo } from "@/components/SiteBrand";
 
 type NavItem = { href: string; label: string; icon: string; soon?: boolean };
 
@@ -28,30 +28,48 @@ const NAV: NavItem[] = [
   { href: "/dashboard/profile", label: "حسابي والفواتير", icon: "fa-user" },
 ];
 
-// بتظهر للأدمن بس (الحماية الحقيقية في الداتابيز، ده تنظيم للواجهة)
+// Administrative destinations are grouped in collapsible sections to keep the sidebar calm.
+const ADMIN_NAV_GROUPS: { key: string; label: string; icon: string; items: NavItem[] }[] = [
+  { key: "requests", label: "الطلبات والمتابعة", icon: "fa-inbox", items: [
+    { href: "/dashboard/admin/teacher-applications", label: "طلبات المدرسين", icon: "fa-chalkboard-user" },
+    { href: "/dashboard/admin/course-requests", label: "طلبات الكورسات", icon: "fa-clipboard-check" },
+    { href: "/dashboard/admin/exam-requests", label: "طلبات الامتحانات", icon: "fa-file-circle-check" },
+    { href: "/dashboard/admin/topups", label: "طلبات الشحن", icon: "fa-money-bill-transfer" },
+    { href: "/dashboard/admin/support", label: "تذاكر الدعم", icon: "fa-headset" },
+  ] },
+  { key: "people", label: "المستخدمون والفريق", icon: "fa-users", items: [
+    { href: "/dashboard/admin/users", label: "المستخدمون", icon: "fa-users" },
+    { href: "/dashboard/admin/teachers", label: "المدرسون", icon: "fa-chalkboard-user" },
+    { href: "/dashboard/admin/parent-reports", label: "متابعة أولياء الأمور", icon: "fa-user-shield" },
+    { href: "/dashboard/admin/staff", label: "حسابات الوكلاء", icon: "fa-user-gear" },
+  ] },
+  { key: "learning", label: "المحتوى والاختبارات", icon: "fa-book-open", items: [
+    { href: "/dashboard/admin/courses", label: "إدارة الكورسات", icon: "fa-layer-group" },
+    { href: "/dashboard/admin/exams", label: "إدارة الامتحانات", icon: "fa-file-circle-question" },
+    { href: "/dashboard/essay-grading/retries", label: "طلبات إعادة الامتحان", icon: "fa-rotate-right" },
+    { href: "/dashboard/admin/forum", label: "إدارة المنتدى", icon: "fa-comments" },
+    { href: "/dashboard/admin/notifications", label: "إشعارات الطلاب", icon: "fa-bell" },
+  ] },
+  { key: "finance", label: "المالية والمحفظة", icon: "fa-wallet", items: [
+    { href: "/dashboard/admin/finance", label: "المالية والأرباح", icon: "fa-chart-pie" },
+    { href: "/dashboard/admin/wallet-cards", label: "كروت شحن المحفظة", icon: "fa-ticket-simple" },
+    { href: "/dashboard/admin/promo-codes", label: "أكواد الخصم والتفعيل", icon: "fa-ticket" },
+  ] },
+  { key: "platform", label: "إعدادات المنصة", icon: "fa-sliders", items: [
+    { href: "/dashboard/admin/platform-status", label: "حالة المنصة", icon: "fa-shield-halved" },
+    { href: "/dashboard/admin/security-audit", label: "الفحص الأمني", icon: "fa-user-secret" },
+    { href: "/dashboard/admin/home", label: "الصفحة الرئيسية", icon: "fa-house-chimney" },
+    { href: "/dashboard/admin/student-dashboard", label: "إدارة داشبورد الطالب", icon: "fa-sliders" },
+    { href: "/dashboard/admin/cleanup", label: "تنظيف بيانات التجارب", icon: "fa-broom" },
+  ] },
+  { key: "personal", label: "روابط حسابي", icon: "fa-user", items: [
+    { href: "/?preview=admin", label: "معاينة الموقع", icon: "fa-arrow-up-right-from-square" },
+    ...NAV.filter((item) => item.href !== "/dashboard"),
+  ] },
+];
 const ADMIN_NAV: NavItem[] = [
-  { href: "/", label: "معاينة الموقع", icon: "fa-arrow-up-right-from-square" },
   { href: "/dashboard/admin", label: "لوحة الأدمن", icon: "fa-gauge-high" },
-  { href: "/dashboard/admin/platform-status", label: "حالة المنصة", icon: "fa-shield-halved" },
-  { href: "/dashboard/admin/users", label: "المستخدمين", icon: "fa-users" },
-  { href: "/dashboard/admin/teachers", label: "المدرسون", icon: "fa-chalkboard-user" },
-  { href: "/dashboard/admin/home", label: "الصفحة الرئيسية", icon: "fa-house-chimney" },
-  { href: "/dashboard/admin/student-dashboard", label: "إدارة داشبورد الطالب", icon: "fa-sliders" },
-  { href: "/dashboard/admin/support", label: "تذاكر الدعم", icon: "fa-headset" },
-  { href: "/dashboard/admin/forum", label: "إدارة المنتدى", icon: "fa-comments" },
-  { href: "/dashboard/admin/courses", label: "إدارة الكورسات", icon: "fa-layer-group" },
-  { href: "/dashboard/admin/exams", label: "إدارة الامتحانات", icon: "fa-file-circle-question" },
-  { href: "/dashboard/essay-grading/retries", label: "طلبات إعادة الامتحان", icon: "fa-rotate-right" },
-  { href: "/dashboard/admin/topups", label: "طلبات الشحن", icon: "fa-money-bill-transfer" },
-  { href: "/dashboard/admin/finance", label: "المالية والأرباح", icon: "fa-chart-pie" },
-  { href: "/dashboard/admin/wallet-cards", label: "كروت شحن المحفظة", icon: "fa-ticket-simple" },
-  { href: "/dashboard/admin/notifications", label: "إشعارات الطلاب", icon: "fa-bell" },
-  { href: "/dashboard/admin/promo-codes", label: "أكواد الخصم والتفعيل", icon: "fa-ticket" },
-  { href: "/dashboard/admin/staff", label: "حسابات الوكلاء", icon: "fa-user-shield" },
-  { href: "/dashboard/admin/teacher-applications", label: "طلبات المدرسين", icon: "fa-chalkboard-user" },
-  { href: "/dashboard/admin/course-requests", label: "طلبات الكورسات", icon: "fa-clipboard-check" },
-  { href: "/dashboard/admin/exam-requests", label: "طلبات الامتحانات", icon: "fa-file-circle-check" },
-  { href: "/dashboard/admin/cleanup", label: "تنظيف بيانات التجارب", icon: "fa-broom" },
+  ...ADMIN_NAV_GROUPS.flatMap((group) => group.items),
 ];
 const GRADER_NAV: NavItem[] = [
   { href: "/dashboard/essay-grading", label: "تصحيح المقالي", icon: "fa-marker" },
@@ -84,6 +102,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const [rejectedAck, setRejectedAck] = useState(false); // ضغط "المتابعة كطالب" بعد الرفض
   const [open, setOpen] = useState(false); // السايد بار على الموبايل
   const [collapsed, setCollapsed] = useState(false); // السايد بار مصغّر (أيقونات بس) على الكمبيوتر
+  const [adminOpenGroup, setAdminOpenGroup] = useState("");
   const firstLoad = useRef(true); // المحفوظ بنستخدمه أول تحميل بس، مش لما بنعمل refresh بعد تعديل البيانات
   const [freshKey, setFreshKey] = useState(0); // لو البيانات الجديدة مختلفة عن المحفوظة، بنعيد بناء محتوى الصفحة
 
@@ -191,6 +210,15 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       window.clearInterval(timer);
     };
   }, [profile?.role]);
+
+  useEffect(() => {
+    if (profile?.role !== "admin") return;
+    const activeGroup = ADMIN_NAV_GROUPS.find((group) => group.items.some((item) => {
+      const route = item.href.split("?")[0] || "/";
+      return pathname === route || (route !== "/" && pathname.startsWith(`${route}/`));
+    }));
+    setAdminOpenGroup(activeGroup?.key ?? "");
+  }, [pathname, profile?.role]);
 
   // المدرّس المقبول له لوحة خاصة (/teacher) مش داشبورد الطالب
   useEffect(() => {
@@ -304,14 +332,14 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     || (profile.role === "course_manager" && !canManageCoursePath)
     || (profile.role === "forum_moderator" && !isForumModeratorPath)
     || (profile.role === "payment_manager" && !isPaymentManagerPath)
-    || (profile.role === "support_agent" && !isSupportAgentPath)) return <LoadingState label="بنجهّز حسابك" detail="لحظة واحدة ونفتح لك لوحة الحساب" />;
+    || (profile.role === "support_agent" && !isSupportAgentPath)) return null;
 
   // مدرّس مقبول: بيروح للوحة المدرّس (التحويل في الـ effect فوق)
-  if (profile.role === "teacher") return <LoadingState label="بنفتح لوحة المدرّس" detail="لحظة واحدة" />;
+  if (profile.role === "teacher") return null;
 
   // طالب مقدّم طلب تدريس: شاشة "قيد المراجعة" (أو الرفض) بدل داشبورد الطالب
   if (profile.role === "student") {
-    if (teacherApp === undefined) return <LoadingState label="بنجهّز حسابك" detail="لحظة واحدة ونفتح لك لوحة الحساب" />;
+    if (teacherApp === undefined) return null;
     if (teacherApp !== "none" && (teacherApp.status === "pending" || (teacherApp.status === "rejected" && !rejectedAck))) {
       return (
         <TeacherApplicationGate
@@ -326,7 +354,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   }
 
   const navItems = profile.role === "admin"
-    ? [...NAV, ...ADMIN_NAV]
+    ? ADMIN_NAV
     : profile.role === "essay_grader"
       ? GRADER_NAV
       : profile.role === "course_manager"
@@ -343,15 +371,42 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           courses: { href: "/dashboard/courses", label: item.label, icon: "fa-book-open" },
           wallet: { href: "/dashboard/wallet", label: item.label, icon: "fa-wallet" },
           profile: { href: "/dashboard/profile", label: item.label, icon: "fa-user" },
+          sharedFiles: { href: "/dashboard/shared-files", label: item.label, icon: "fa-folder-open" },
+          certificates: { href: "/dashboard/certificates", label: item.label, icon: "fa-award" },
+          liveSessions: { href: "/dashboard/live-sessions", label: item.label, icon: "fa-video" },
+          forum: { href: "/dashboard/forum", label: item.label, icon: "fa-comments" },
+          studyPlan: { href: "/dashboard/study-plan", label: item.label, icon: "fa-calendar-check" },
         };
         return base[item.key];
       });
-  const visibleNavItems = profile.role === "student"
-    ? [...navItems, { href: "/dashboard/shared-files", label: "ملفاتي", icon: "fa-folder-open" }, { href: "/dashboard/certificates", label: "شهاداتي", icon: "fa-award" }, { href: "/dashboard/live-sessions", label: "الحصص المباشرة", icon: "fa-video" }, { href: "/dashboard/forum", label: "المنتدى", icon: "fa-comments" }]
-    : navItems;
-  // الرئيسية ولوحة الأدمن بيتطابقوا بالظبط، غير كده بنشوف المسار بيبدأ بإيه
-  const isActive = (href: string) =>
-    href === "/dashboard" || href === "/dashboard/admin" ? pathname === href : pathname.startsWith(href);
+  const visibleNavItems = navItems;
+  // Route boundaries prevent the website preview ("/") and parent admin links
+  // from appearing active on every page or alongside a more specific shortcut.
+  const isActive = (href: string) => {
+    const route = (target: string) => target.split("?")[0] || "/";
+    const matches = (target: string) => {
+      const targetRoute = route(target);
+      return pathname === targetRoute || (targetRoute !== "/" && pathname.startsWith(`${targetRoute}/`));
+    };
+    if (!matches(href)) return false;
+    const currentRoute = route(href);
+    return !visibleNavItems.some((item) => {
+      const itemRoute = route(item.href);
+      return itemRoute !== currentRoute && itemRoute.startsWith(`${currentRoute}/`) && matches(item.href);
+    });
+  };
+  const renderNavItem = (item: NavItem) => item.soon ? (
+    <span key={item.href} className="dash-link soon" aria-disabled="true" title={item.label}>
+      <i className={`fa-solid ${item.icon}`} />
+      <span className="dash-label">{item.label}</span>
+      <span className="dash-badge">قريباً</span>
+    </span>
+  ) : (
+    <Link key={item.href} href={item.href} title={item.label} className={`dash-link${isActive(item.href) ? " active" : ""}`}>
+      <i className={`fa-solid ${item.icon}`} />
+      <span className="dash-label">{item.label}</span>
+    </Link>
+  );
   const displayName = profile.full_name || profile.email || "حسابي";
 
   const dashboardFontCss = studentDashboard.font.url
@@ -364,25 +419,22 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       <div className={`dash-shell${collapsed ? " collapsed" : ""}${darkMode ? " dark-mode" : ""}`}>
         <aside className={`dash-side${open ? " open" : ""}`}>
           <Link href="/" className="dash-logo" title="EduHelp">
-            <b className="dash-logo-full">Edu<span>Help</span></b>
-            <b className="dash-logo-mini">E</b>
+            <SiteLogo className="dash-logo-full" />
+            <SiteLogo className="dash-logo-mini" compact />
           </Link>
 
           <nav className="dash-nav">
-            {visibleNavItems.map((n) =>
-              n.soon ? (
-                <span key={n.href} className="dash-link soon" aria-disabled="true" title={n.label}>
-                  <i className={`fa-solid ${n.icon}`} />
-                  <span className="dash-label">{n.label}</span>
-                  <span className="dash-badge">قريباً</span>
-                </span>
-              ) : (
-                <Link key={n.href} href={n.href} title={n.label} className={`dash-link${isActive(n.href) ? " active" : ""}`}>
-                  <i className={`fa-solid ${n.icon}`} />
-                  <span className="dash-label">{n.label}</span>
-                </Link>
-              )
-            )}
+            {profile.role === "admin" ? <>
+              {renderNavItem(ADMIN_NAV[0])}
+              {ADMIN_NAV_GROUPS.map((group) => <details key={group.key} className="dash-nav-group" open={adminOpenGroup === group.key} onToggle={(event) => setAdminOpenGroup(event.currentTarget.open ? group.key : "")}>
+                <summary title={group.label}>
+                  <i className={`fa-solid ${group.icon}`} />
+                  <span className="dash-label dash-nav-group-label">{group.label}</span>
+                  <i className="fa-solid fa-chevron-down dash-nav-chevron" />
+                </summary>
+                <div className="dash-nav-group-items">{group.items.map(renderNavItem)}</div>
+              </details>)}
+            </> : visibleNavItems.map(renderNavItem)}
           </nav>
 
           <button type="button" className="dash-collapse" onClick={toggleCollapsed} title={collapsed ? "توسيع القائمة" : "تصغير القائمة"} aria-label={collapsed ? "توسيع القائمة الجانبية" : "تصغير القائمة الجانبية"} aria-expanded={!collapsed}>

@@ -9,7 +9,7 @@ import { examErrorMessage, fmtDuration } from "@/lib/exams";
 import { useProfile } from "@/components/dashboard/ProfileContext";
 import "./admin-content.css";
 
-type Section = { id: string; title: string; description: string | null; position: number; require_pass_prev?: boolean };
+type Section = { id: string; title: string; description: string | null; position: number; require_pass_prev?: boolean; is_free_preview?: boolean };
 type Kind = "video" | "file";
 type Lesson = {
   id: string;
@@ -40,12 +40,12 @@ type Entry =
 
 const SEC_COLS_BASE = "id, title, description, position";
 // require_pass_prev جاي من ملف 17. لو لسه ما اتشغّلش بنكمّل من غيره (والخيار بيتخفي)
-const SEC_COLS = `${SEC_COLS_BASE}, require_pass_prev`;
+const SEC_COLS = `${SEC_COLS_BASE}, require_pass_prev, is_free_preview`;
 const EXAM_COLS = "id, section_id, title, position, is_published, question_count, duration_minutes";
 // الأعمدة الخفيفة بس في القائمة (من غير content اللي ممكن يكون كبير)
 const LES_COLS = "id, section_id, title, kind, video_url, file_url, position, is_free_preview, duration_minutes";
 
-const EMPTY_SEC = { id: "new", title: "", description: "", requirePass: true };
+const EMPTY_SEC = { id: "new", title: "", description: "", requirePass: true, freePreview: false };
 const emptyItem = (sectionId: string) => ({
   sectionId,
   id: "new",
@@ -113,17 +113,21 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [hasLockCol, setHasLockCol] = useState(true); // false = ملف 17 لسه ما اتشغّلش
+  const [hasFreeSectionCol, setHasFreeSectionCol] = useState(true);
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     let secCols = SEC_COLS;
     let lockCol = true;
+    let freePreviewCol = true;
     const probe = await supabase.from("course_sections").select(SEC_COLS).eq("course_id", courseId).limit(1);
     if (probe.error?.code === "42703") {
       secCols = SEC_COLS_BASE;
       lockCol = false;
+      freePreviewCol = false;
     }
     setHasLockCol(lockCol);
+    setHasFreeSectionCol(freePreviewCol);
     const [s, l, x] = await Promise.all([
       supabase.from("course_sections").select(secCols).eq("course_id", courseId).order("position", { ascending: true }),
       supabase.from("lessons").select(LES_COLS).eq("course_id", courseId).order("position", { ascending: true }),
@@ -172,6 +176,7 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
     setSaving(true);
     const fields: Record<string, unknown> = { title: secForm.title.trim(), description: secForm.description.trim() || null };
     if (hasLockCol) fields.require_pass_prev = secForm.requirePass;
+    if (hasFreeSectionCol) fields.is_free_preview = secForm.freePreview;
     const cols = hasLockCol ? SEC_COLS : SEC_COLS_BASE;
 
     if (secForm.id === "new") {
@@ -444,6 +449,10 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
               <p>لو مفيش امتحان منشور في القسم السابق، القسم هيفتح عادي.</p>
             </fieldset>
           )}
+          {hasFreeSectionCol && <label className="adm-check cs-free-section-toggle">
+            <input type="checkbox" checked={secForm.freePreview} onChange={(e) => setSecForm({ ...secForm, freePreview: e.target.checked })} />
+            <span><b>القسم كله مجاني للمعاينة</b><small>كل دروس الفيديو والملفات في القسم تظهر للطالب كمعاينة مجانية، وتقدر تفضلّل امتحانات القسم مقفولة.</small></span>
+          </label>}
           <div className="prof-actions">
             <button className="btn" disabled={saving}>{saving ? "برجاء الانتظار..." : "حفظ القسم"}</button>
             <button type="button" className="btn btn-outline" disabled={saving} onClick={() => setSecForm(null)}>
@@ -463,11 +472,12 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
           const formHere = itemForm && itemForm.sectionId === s.id;
           const isCollapsed = collapsedSections.has(s.id) && !formHere;
           return (
-            <div className="cs-block" key={s.id}>
+            <div className={`cs-block${s.is_free_preview ? " is-free-section" : ""}`} key={s.id}>
               <div className="cs-head">
                 <span className="cs-no">{fmt(si + 1)}</span>
                 <div className="cs-info">
                   <b>{s.title}</b>
+                  {s.is_free_preview && <span className="cs-free-badge"><i className="fa-solid fa-unlock-keyhole" /> القسم مجاني بالكامل</span>}
                   <small>{s.description ? `${s.description} · ` : ""}{fmt(items.length)} عنصر</small>
                   {hasLockCol && si > 0 && (
                     <span className={`cs-lock-status ${s.require_pass_prev === false ? "open" : "locked"}`}>
@@ -502,7 +512,7 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
                     disabled={busy !== null}
                     onClick={() => {
                       setError("");
-                      setSecForm({ id: s.id, title: s.title, description: s.description ?? "", requirePass: s.require_pass_prev !== false });
+                      setSecForm({ id: s.id, title: s.title, description: s.description ?? "", requirePass: s.require_pass_prev !== false, freePreview: s.is_free_preview === true });
                     }}
                   >
                     تعديل
@@ -557,7 +567,7 @@ export default function LessonsManager({ courseId }: { courseId: string }) {
                         title={l.kind === "file" ? "ملف" : "فيديو"}
                       />
                       {l.title}
-                      {l.is_free_preview && <span className="adm-badge ok" style={{ marginInlineStart: 8 }}>معاينة مجانية</span>}
+                      {(l.is_free_preview || s.is_free_preview) && <span className="adm-badge ok" style={{ marginInlineStart: 8 }}>{s.is_free_preview ? "متاح مجانًا من القسم" : "معاينة مجانية"}</span>}
                     </div>
                     <div className="adm-actions">
                       <button className="btn btn-outline btn-sm" disabled={i === 0 || busy !== null} onClick={() => moveItem(s.id, i, -1)} aria-label="نقل لفوق">

@@ -59,6 +59,12 @@ export const DEFAULTS = {
     ctaSub: "الصف الثالث · الرابع · الخامس · السادس",
     ctaHref: "/courses",
   },
+  teachers: {
+    tag: "مدرسون تختار منهم",
+    titlePre: "مدرّس مناسب",
+    titleHighlight: "وخطوة أقرب لهدفك",
+    sub: "قارن بين المواد والصفوف، واكتشف أسلوب كل مدرس قبل ما تختار.",
+  },
   how: {
     tag: "من أول خطوة لحد النتيجة",
     titlePre: "مذاكرتك",
@@ -131,6 +137,20 @@ export const DEFAULTS = {
       { q: "فين ألاقي مواعيد المحاضرات؟", a: "جوه حسابك فيه صفحة مواعيد المحاضرات، وبيوصلك كمان إشعارات من المنصة بالجديد." },
     ],
   },
+  parentFollow: {
+    tag: "متابعة مباشرة لرحلة الطالب",
+    titlePre: "خليك مطمّن على",
+    titleHighlight: "تقدّمه طول الترم",
+    desc: "تابع آخر دخول، الدروس المكتملة، ونتائج الامتحانات ومتوسطها في تقرير واضح من بداية الترم.",
+    ctaLabel: "متابعة ولي الأمر",
+    ctaHref: "/parent-access",
+    note: "الدخول برقم ولي الأمر ورقم الطالب المسجلين",
+    previewTitle: "متابعة تعليمية",
+    previewSubtitle: "EduHelp · لوحة ولي الأمر",
+    liveLabel: "محدّث",
+    chartTitle: "رحلة التعلّم",
+    footerLabel: "صورة واضحة لتقدّم ابنك",
+  },
   cta: {
     eyebrow: "ابدأ رحلتك التعليمية",
     titlePre: "ابدأ التعلم",
@@ -200,9 +220,9 @@ export type HomeContent = typeof DEFAULTS;
 export type StatItem = (typeof DEFAULTS)["stats"]["items"][number];
 
 // الأقسام اللي الأدمن يرتّبها (الباقي ثابت: الهيرو والشريط فوق، والدعوة والفوتر تحت)
-export const MOVABLE: SectionKey[] = ["subjects", "features", "how", "stats", "teach", "faq"];
+export const MOVABLE: SectionKey[] = ["subjects", "teachers", "features", "how", "stats", "teach", "faq", "parentFollow"];
 // الأقسام اللي الأدمن يقدر يخفيها
-export const TOGGLEABLE: SectionKey[] = ["hero", "marquee", "subjects", "features", "how", "stats", "teach", "faq", "cta", "footer"];
+export const TOGGLEABLE: SectionKey[] = ["hero", "marquee", "subjects", "teachers", "features", "how", "stats", "teach", "faq", "parentFollow", "cta", "footer"];
 
 export type Layout = { order: SectionKey[]; hidden: SectionKey[] };
 export const DEFAULT_LAYOUT: Layout = { order: [...MOVABLE], hidden: [] };
@@ -238,7 +258,13 @@ export function parseLayout(raw: unknown): Layout {
   if (Array.isArray(r.order)) {
     for (const k of r.order) if (MOVABLE.includes(k as SectionKey) && !order.includes(k as SectionKey)) order.push(k as SectionKey);
   }
-  for (const k of MOVABLE) if (!order.includes(k)) order.push(k);
+  for (const k of MOVABLE) {
+    if (order.includes(k)) continue;
+    if (k === "teachers") {
+      const subjectsIndex = order.indexOf("subjects");
+      order.splice(subjectsIndex >= 0 ? subjectsIndex + 1 : order.length, 0, k);
+    } else order.push(k);
+  }
   const hidden = Array.isArray(r.hidden)
     ? (r.hidden.filter((k, i, a) => TOGGLEABLE.includes(k as SectionKey) && a.indexOf(k) === i) as SectionKey[])
     : [];
@@ -293,7 +319,10 @@ export function fontCss(f: HomeContent["font"]): string {
     f.scope === "headings"
       ? `.eh :is(${HEADINGS_SELECTOR}),.eh :is(${HEADINGS_SELECTOR}) *:not([class*="fa-"])`
       : `.eh *:not([class*="fa-"]):not(.fa)`;
-  return `${face}${target}{font-family:${stack} !important}`;
+  const headingEmphasis = f.scope === "headings"
+    ? `.eh :is(h1,h2,h3,h4,h5,h6,.vip-heading,.vip-heading-cta,.sec-title,.teach-left-head):not(.h1-accent){font-weight:900!important;-webkit-text-stroke:.32px currentColor}`
+    : "";
+  return `${face}${target}{font-family:${stack} !important}${headingEmphasis}`;
 }
 
 // ========== الصيانة ==========
@@ -401,6 +430,16 @@ export const SECTIONS: SectionDef[] = [
     ],
   },
   {
+    key: "teachers", title: "مدرسو المنصة", icon: "fa-chalkboard-user",
+    blurb: "عنوان ووصف قسم المدرسين. البطاقات نفسها تتحدث تلقائيًا من ملفات المدرسين المعتمدة.",
+    fields: [
+      { k: "tag", label: "العنوان الصغير", type: "text", max: 60 },
+      { k: "titlePre", label: "العنوان (الجزء العادي)", type: "text", max: 60 },
+      { k: "titleHighlight", label: "العنوان (الجزء الملوّن)", type: "text", max: 60 },
+      { k: "sub", label: "الوصف", type: "textarea", max: 250 },
+    ],
+  },
+  {
     key: "features", title: "مميزات المنصة", icon: "fa-wand-magic-sparkles",
     blurb: "المميزات التي توضح للزائر كيف تساعده المنصة في المذاكرة والمتابعة.",
     fields: [
@@ -482,6 +521,24 @@ export const SECTIONS: SectionDef[] = [
           { k: "a", label: "الإجابة", type: "textarea", max: 800 },
         ],
       },
+    ],
+  },
+  {
+    key: "parentFollow", title: "متابعة ولي الأمر", icon: "fa-heart-pulse",
+    blurb: "تحرير نصوص قسم متابعة ولي الأمر، والتحكم في ظهوره ومكانه من ترتيب الأقسام.",
+    fields: [
+      { k: "tag", label: "العنوان الصغير", type: "text", max: 60 },
+      { k: "titlePre", label: "العنوان (الجزء العادي)", type: "text", max: 60 },
+      { k: "titleHighlight", label: "العنوان (الجزء الملوّن)", type: "text", max: 60 },
+      { k: "desc", label: "الوصف", type: "textarea", max: 300 },
+      { k: "ctaLabel", label: "نص الزر", type: "text", max: 40 },
+      { k: "ctaHref", label: "رابط الزر", type: "href", max: 300 },
+      { k: "note", label: "ملاحظة الخصوصية أسفل الزر", type: "text", max: 100 },
+      { k: "previewTitle", label: "عنوان بطاقة المعاينة", type: "text", max: 60 },
+      { k: "previewSubtitle", label: "وصف بطاقة المعاينة", type: "text", max: 80 },
+      { k: "liveLabel", label: "شارة التحديث", type: "text", max: 20 },
+      { k: "chartTitle", label: "عنوان الرسم داخل البطاقة", type: "text", max: 40 },
+      { k: "footerLabel", label: "النص أسفل بطاقة المعاينة", type: "text", max: 60 },
     ],
   },
   {

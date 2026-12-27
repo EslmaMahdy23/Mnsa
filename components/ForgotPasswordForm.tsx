@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SiteLogo } from "@/components/SiteBrand";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { toEnDigits } from "@/lib/validation";
@@ -85,7 +86,7 @@ export default function ForgotPasswordForm() {
     return (
       <div className="auth-wrap auth-screen auth-screen-forgot">
         <div className="card auth-card">
-          <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+          <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
           <h1>نسيت كلمة السر؟</h1>
           <p className="auth-sub">اكتب بريدك الإلكتروني وهنبعتلك كود تغيّر بيه كلمة السر</p>
           <form className="auth-forgot-form" onSubmit={sendCode}>
@@ -109,7 +110,7 @@ export default function ForgotPasswordForm() {
   return (
     <div className="auth-wrap auth-screen auth-screen-forgot">
       <div className="card auth-card">
-        <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+          <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1>كلمة سر جديدة</h1>
         <p className="auth-sub">
           لو البريد <strong dir="ltr">{email}</strong> مسجّل عندنا، هيوصلك كود على الإيميل

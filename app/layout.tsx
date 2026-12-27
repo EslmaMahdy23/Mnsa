@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import ErrorToastProvider from "@/components/ErrorToastProvider";
 import PublicSiteChrome from "@/components/PublicSiteChrome";
 import MaintenanceGate from "@/components/MaintenanceGate";
+import { SiteBrandProvider } from "@/components/SiteBrand";
+import RuntimeMonitor from "@/components/RuntimeMonitor";
 
 export const metadata: Metadata = {
   title: "EduHelp | منصة التعليم الابتدائي — شرح وامتحانات ومذكرات PDF",
@@ -25,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@200;300;400;500;600;700;800;900&display=swap"
@@ -35,9 +38,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <MaintenanceGate>
-          <PublicSiteChrome>{children}</PublicSiteChrome>
-        </MaintenanceGate>
+        <RuntimeMonitor />
+        <SiteBrandProvider>
+          <MaintenanceGate>
+            <PublicSiteChrome>{children}</PublicSiteChrome>
+          </MaintenanceGate>
+        </SiteBrandProvider>
         <ErrorToastProvider />
       </body>
     </html>

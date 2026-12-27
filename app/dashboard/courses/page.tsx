@@ -6,6 +6,7 @@ import { useProfile } from "@/components/dashboard/ProfileContext";
 import CourseCard, { type Course } from "@/components/dashboard/CourseCard";
 import LoadingState from "@/components/dashboard/LoadingState";
 import { readCache, removeCache, updateCache, writeCache } from "@/lib/cache";
+import { COURSE_FORMATS } from "@/lib/course-format";
 
 // المحفوظ في المتصفح لصفحة الكورسات: نعرضه فوراً ونحدّثه من الموقع بعده
 type CoursesCache = { courses: Course[]; teachers: Record<string, string>; enrolled: string[] };
@@ -28,6 +29,7 @@ export default function CoursesPage() {
   const [success, setSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [formatFilter, setFormatFilter] = useState("all");
 
   useEffect(() => {
     const readSearch = () => setSearchQuery(new URLSearchParams(window.location.search).get("search")?.trim() ?? "");
@@ -59,10 +61,10 @@ export default function CoursesPage() {
 
       try {
         // أسماء المدرّسين مش شرط لعرض الكورسات، فبنجيب بيانات الكروت والتسجيلات الأول.
-        const [cRes, eRes] = await Promise.all([
+        const [challengeCoursesResult, eRes] = await Promise.all([
           supabase
             .from("courses")
-            .select("id, title, description, cover_url, teacher_id, grade, price")
+            .select("id, title, description, cover_url, teacher_id, grade, price, subject, course_format, is_challenge, qualifying_percent, qualifying_exam:exams!courses_qualifying_exam_id_fkey(title)")
             .eq("is_published", true)
             .order("created_at", { ascending: false })
             .limit(200),
@@ -70,13 +72,35 @@ export default function CoursesPage() {
         ]);
         if (cancelled) return;
 
-        if (cRes.error || eRes.error) {
-          console.error("courses load failed:", cRes.error ?? eRes.error);
+        let courseRows = challengeCoursesResult.data;
+        let courseError = challengeCoursesResult.error;
+        // Keep the existing course dashboard usable until the challenge-course SQL migration is applied.
+        if (courseError && /course_format|is_challenge|qualifying_percent|courses_qualifying_exam_id_fkey|schema cache/i.test(courseError.message)) {
+          let fallback = await supabase.from("courses")
+            .select("id, title, description, cover_url, teacher_id, grade, price, subject, course_format")
+            .eq("is_published", true)
+            .order("created_at", { ascending: false })
+            .limit(200);
+          if (fallback.error && /course_format|schema cache/i.test(fallback.error.message)) {
+            fallback = await supabase.from("courses")
+              .select("id, title, description, cover_url, teacher_id, grade, price, subject")
+              .eq("is_published", true)
+              .order("created_at", { ascending: false })
+              .limit(200) as typeof fallback;
+          }
+          courseRows = fallback.data as typeof courseRows;
+          courseError = fallback.error;
+        }
+
+        if (courseError || eRes.error) {
+          console.error("courses load failed:", courseError ?? eRes.error);
           setError("مقدرناش نحمّل الكورسات، جرّب تحدّث الصفحة");
           return;
         }
 
-        const list = (cRes.data ?? []) as Course[];
+        const list = [...((courseRows ?? []) as Course[])].map((course) => ({ ...course, course_format: course.course_format || "comprehensive" })).sort(
+          (a, b) => Number(Boolean(b.is_challenge)) - Number(Boolean(a.is_challenge)),
+        );
         const enrolledIds = (eRes.data ?? []).map((e) => e.course_id as string);
         setCourses(list);
         setEnrolled(new Set(enrolledIds));
@@ -110,28 +134,34 @@ export default function CoursesPage() {
     setBusyId(c.id);
     setError("");
     setSuccess("");
-    const { error: err } = await supabase.from("enrollments").insert({ user_id: p.id, course_id: c.id });
+    const { error: err } = await supabase.rpc("purchase_course_with_code", { p_course: c.id, p_code: null });
     setBusyId(null);
     // 23505 = مسجّل قبل كده، يعني التسجيل أصلاً محفوظ فنعتبره نجح
     if (err && err.code !== "23505") {
       console.error("enroll failed:", err);
-      return setError("مقدرناش نسجّلك في الكورس، جرّب تاني");
+      return setError(err.code === "42501" ? "الكورس ده له شرط اجتياز امتحان تصفية قبل الاشتراك." : "مقدرناش نسجّلك في الكورس، جرّب تاني");
     }
     setEnrolled((prev) => new Set(prev).add(c.id));
     rememberEnrolled(p.id, c.id);
     removeCache(p.id, "my-enrollments");
-    setSuccess("تم اشتراكك في الكورس وإضافة رصيد 8 محاضرات لك.");
+    setSuccess("تم اشتراكك في الكورس وحفظ فاتورته في حسابك.");
   }
 
   if (loading) return <LoadingState label="بنحمّل الكورسات" detail="ثواني ونجهّز لك كورساتك والكورسات المتاحة" />;
 
   // الطالب يشوف كورسات سنته + الكورسات المفتوحة لكل السنوات + أي كورس هو مسجّل فيه
-  const visible = courses.filter(
-    (c) => enrolled.has(c.id) || p.role !== "student" || !p.grade || c.grade === null || c.grade === p.grade
-  ).filter((c) => !searchQuery || c.title.toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase()));
+  const visible = courses.filter((c) =>
+    p.role !== "student"
+      || c.grade === null
+      || (p.grade != null && Number(c.grade) === Number(p.grade))
+  ).filter((c) => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLocaleLowerCase().trim();
+    return [c.title, c.subject, teachers[c.teacher_id]].some((value) => value?.toLocaleLowerCase().includes(query));
+  })
+    .filter((c) => formatFilter === "all" || (c.course_format || "comprehensive") === formatFilter);
   const mine = visible.filter((c) => enrolled.has(c.id));
   const available = visible.filter((c) => !enrolled.has(c.id));
-
   const renderCard = (c: Course) => (
     <CourseCard
       key={c.id}
@@ -144,7 +174,10 @@ export default function CoursesPage() {
   );
 
   return (
-    <>
+    <div className="student-courses-page">
+      <nav className="course-format-tabs" aria-label="تصنيف الكورسات">
+        {COURSE_FORMATS.map((format) => <button key={format.id} type="button" className={formatFilter === format.id ? "active" : ""} aria-pressed={formatFilter === format.id} onClick={() => setFormatFilter(format.id)}>{format.label}</button>)}
+      </nav>
       {error && <p className="msg-error">{error}</p>}
       {success && <p className="msg-ok" role="status">{success}</p>}
       {searchQuery && <p className="card" style={{ marginBottom: 16 }}>نتائج البحث عن «{searchQuery}»</p>}
@@ -163,6 +196,6 @@ export default function CoursesPage() {
         <p className="card empty">مفيش كورسات متاحة لسنتك دلوقتي، هنضيف قريب.</p>
       )}
       {searchQuery && visible.length === 0 && <p className="card empty">مفيش كورسات مطابقة للبحث.</p>}
-    </>
+    </div>
   );
 }

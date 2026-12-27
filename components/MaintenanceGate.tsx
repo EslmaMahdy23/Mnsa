@@ -8,10 +8,11 @@ import { readCache, writeCache } from "@/lib/cache";
 import { DEFAULT_MAINTENANCE, fetchMaintenanceRaw, parseMaintenance } from "@/lib/home-content";
 import { MaintenanceAdminContext } from "@/components/MaintenanceAdminContext";
 import "./maintenance.css";
+import { SiteLogo } from "@/components/SiteBrand";
 
 // صفحات لازم تفضل مفتوحة وقت الصيانة عشان الأدمن يعرف يسجّل دخول
 const OPEN_PATHS = ["/login", "/forgot-password"];
-const POLL_MS = 60 * 1000;
+const POLL_MS = 15 * 1000;
 
 // بوابة الصيانة: لو وضع الصيانة شغّال، أي حد مش أدمن بيشوف صفحة الصيانة بدل الموقع.
 // ده حجب للواجهة، مش قفل لـ API بتاع Supabase نفسه.
@@ -19,12 +20,13 @@ const POLL_MS = 60 * 1000;
 export default function MaintenanceGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [m, setM] = useState(DEFAULT_MAINTENANCE);
+  const [statusReady, setStatusReady] = useState(false);
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [clock, setClock] = useState(Date.now());
 
   useEffect(() => {
-    if (!m.returnAt) return;
+    if (!m.enabled || !m.returnAt) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [m.returnAt]);
@@ -33,20 +35,32 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
   useEffect(() => {
     let cancelled = false;
     const cached = readCache<unknown>("public", "maintenance", POLL_MS);
-    if (cached) setM(parseMaintenance(cached));
-    const load = () =>
-      fetchMaintenanceRaw()
-        .then((raw) => {
-          if (cancelled) return;
-          setM(parseMaintenance(raw));
-          writeCache("public", "maintenance", raw);
-        })
-        .catch((err) => console.error("maintenance status failed:", err));
+    if (cached) {
+      const cachedMaintenance = parseMaintenance(cached);
+      setM(cachedMaintenance);
+      // Cached "on" is safe to show immediately; cached "off" must be rechecked before rendering a page.
+      if (cachedMaintenance.enabled) setStatusReady(true);
+    }
+    const load = async () => {
+      try {
+        const raw = await fetchMaintenanceRaw();
+        if (cancelled) return;
+        setM(parseMaintenance(raw));
+        writeCache("public", "maintenance", raw);
+      } catch (err) {
+        console.error("maintenance status failed:", err);
+      } finally {
+        if (!cancelled) setStatusReady(true);
+      }
+    };
     load();
     const t = setInterval(load, POLL_MS);
+    const refreshOnReturn = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", refreshOnReturn);
     return () => {
       cancelled = true;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
     };
   }, []);
 
@@ -78,7 +92,11 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
     };
   }, [m.enabled]);
 
-  if (!m.enabled || OPEN_PATHS.includes(pathname)) return <>{children}</>;
+  if (OPEN_PATHS.includes(pathname)) return <>{children}</>;
+
+  if (!statusReady) return <MaintenanceCheck />;
+
+  if (!m.enabled) return <>{children}</>;
 
   if (admin) {
     return (
@@ -94,22 +112,13 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
   }
 
   // لسه بنتأكد إنه أدمن: شاشة فاضية بدل ما نعرض الموقع
-  if (admin === null) return (
-    <main className="mt-screen mt-loading" aria-busy="true" aria-label="جارٍ التحقق من حالة المنصة">
-      <div className="mt-loading-brand">
-        <span className="mt-brand-icon">E</span>
-        <span className="mt-brand-name">Edu<span>Help</span></span>
-        <span className="mt-loading-dot" />
-      </div>
-    </main>
-  );
+  if (admin === null) return <MaintenanceCheck />;
 
   return (
     <main className="mt-screen">
       <header className="mt-site-header">
         <Link href="/" className="mt-site-logo" aria-label="EduHelp - الصفحة الرئيسية">
-          <span className="mt-brand-icon">E</span>
-          <span className="mt-brand-name">Edu<span>Help</span></span>
+          <SiteLogo className="site-logo-maintenance" />
         </Link>
         <span className="mt-header-status"><i /> تحديثات جارية</span>
       </header>
@@ -127,7 +136,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
           const seconds = totalSeconds % 60;
           return <div className="mt-eta mt-countdown" aria-live="off">
             <i className="fa-regular fa-clock" />
-            <span>الوقت المتبقي للرجوع:</span>
+            <span>{totalSeconds > 0 ? "الوقت المتوقع للرجوع:" : "انتهى الوقت المتوقع؛ المنصة تفتح بعد إيقاف الصيانة:"}</span>
             <b dir="ltr">{[hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":")}</b>
           </div>;
         })() : m.eta && <div className="mt-eta"><i className="fa-regular fa-clock" /> {m.eta}</div>}
@@ -147,4 +156,15 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
       </section>
     </main>
   );
+}
+
+function MaintenanceCheck() {
+  // Keep the site concealed until maintenance access is known, with one branded startup state instead of a blank flash.
+  return <main className="mt-screen mt-loading mt-gate-wait" aria-busy="true" aria-label="جاري تجهيز الصفحة">
+    <div className="mt-gate-card" role="status" aria-live="polite">
+      <SiteLogo className="site-logo-maintenance" />
+      <strong>لحظة ونفتح لك المنصة</strong>
+      <div className="mt-gate-progress" aria-hidden="true"><i /></div>
+    </div>
+  </main>;
 }

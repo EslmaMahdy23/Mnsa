@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import "@/app/home.css";
 import { MaintenanceAdminContext } from "@/components/MaintenanceAdminContext";
+import { SiteLogo } from "@/components/SiteBrand";
+import { supabase } from "@/lib/supabase";
+import { getUserDashboardPath } from "@/lib/auth-return";
 
 const links = [
   ["#subjects", "الكورسات", "fa-book-open"],
@@ -29,6 +32,8 @@ function PublicSiteFrame({ pathname, children, maintenanceAdmin }: { pathname: s
   const [dark, setDark] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [accountHref, setAccountHref] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -42,6 +47,23 @@ function PublicSiteFrame({ pathname, children, maintenanceAdmin }: { pathname: s
     onScroll();
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const updateAccount = async (userId: string | null) => {
+      if (!userId) {
+        if (active) { setAccountHref(null); setAuthReady(true); }
+        return;
+      }
+      const href = await getUserDashboardPath(userId).catch(() => "/dashboard");
+      if (active) { setAccountHref(href); setAuthReady(true); }
+    };
+    void supabase.auth.getSession().then(({ data }) => updateAccount(data.session?.user.id ?? null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => void updateAccount(session?.user.id ?? null), 0);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -66,7 +88,7 @@ function PublicSiteFrame({ pathname, children, maintenanceAdmin }: { pathname: s
     <div className={`eh${themeEnabled && dark && !maintenanceAdmin ? " dark-mode" : ""}${pathname.startsWith("/courses/") ? " public-course-shell" : ""}${maintenanceAdmin ? " maintenance-admin-view" : ""}`}>
       <nav className={`site-nav${scrolled ? " scrolled" : ""}`}>
         <Link href="/" className="nav-logo" onClick={() => setMenuOpen(false)}>
-          <span className="nav-logo-icon">E</span><span className="nav-logo-text">Edu<span>Help</span></span>
+          <SiteLogo className="site-logo-nav" />
         </Link>
         <ul className="nav-links">
           {links.map(([href, label]) => <li key={href}><a href={hrefFor(href)}>{label}</a></li>)}
@@ -85,8 +107,8 @@ function PublicSiteFrame({ pathname, children, maintenanceAdmin }: { pathname: s
             </>
           ) : (
             <>
-              <Link href="/login" className="btn-ghost-nav">تسجيل دخول</Link>
-              <Link href="/signup" className="btn-cta-nav">ابدأ مجاناً ✦</Link>
+              {authReady && accountHref && <Link href={accountHref} className="btn-ghost-nav">حسابي</Link>}<Link href="/login" className="btn-ghost-nav" style={{ display: accountHref ? "none" : undefined }}>تسجيل دخول</Link>
+              <Link href="/signup" className="btn-cta-nav" style={{ display: accountHref ? "none" : undefined }}>ابدأ مجاناً ✦</Link>
             </>
           )}
         </div>
@@ -102,8 +124,8 @@ function PublicSiteFrame({ pathname, children, maintenanceAdmin }: { pathname: s
           <Link href="/dashboard/admin"><i className="fa-solid fa-user-shield" /> لوحة الإدارة</Link>
         ) : (
           <>
-            <Link href="/login"><i className="fa-solid fa-right-to-bracket" /> تسجيل دخول</Link>
-            <Link href="/signup" className="menu-cta"><i className="fa-solid fa-rocket" /> ابدأ مجاناً ✦</Link>
+            {authReady && accountHref && <Link href={accountHref}><i className="fa-solid fa-user" /> حسابي</Link>}<Link href="/login" style={{ display: accountHref ? "none" : undefined }}><i className="fa-solid fa-right-to-bracket" /> تسجيل دخول</Link>
+            <Link href="/signup" className="menu-cta" style={{ display: accountHref ? "none" : undefined }}><i className="fa-solid fa-rocket" /> ابدأ مجاناً ✦</Link>
           </>
         )}
       </div>

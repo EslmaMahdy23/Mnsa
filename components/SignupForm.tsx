@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SiteLogo } from "@/components/SiteBrand";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { readAuthReturn } from "@/lib/auth-return";
+import { getUserDashboardPath, readAuthReturn } from "@/lib/auth-return";
 import { GRADES, cleanPhone, isEgPhone } from "@/lib/validation";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 import OtpStep from "./OtpStep";
 import "@/app/auth.css";
 
@@ -20,13 +22,13 @@ const signupInstructions = [
   "الاشتراكات المدفوعة غير قابلة للاسترداد.",
 ];
 
-function WizardProgress({ step }: { step: 1 | 2 | 3 | 4 }) {
-  return <div className="signup-wizard-progress" aria-label={`الخطوة ${step} من 4`} dir="rtl">
-    {[1, 2, 3, 4].map((number, index) => <div className="signup-progress-part" key={number}>
+function WizardProgress({ step, total = 4 }: { step: number; total?: number }) {
+  return <div className="signup-wizard-progress" aria-label={`الخطوة ${step} من ${total}`} dir="rtl">
+    {Array.from({ length: total }, (_, index) => index + 1).map((number, index) => <div className="signup-progress-part" key={number}>
       <span className={`signup-progress-step${step === number ? " current" : step > number ? " completed" : ""}`} aria-current={step === number ? "step" : undefined}>
         {step > number ? <i className="fa-solid fa-check" /> : number.toLocaleString("en-US")}
       </span>
-      {index < 3 && <span className={`signup-progress-line${step > number ? " completed" : ""}`} />}
+      {index < total - 1 && <span className={`signup-progress-line${step > number ? " completed" : ""}`} />}
     </div>)}
   </div>;
 }
@@ -41,8 +43,46 @@ export default function SignupForm() {
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
   const [returnTo, setReturnTo] = useState("/dashboard");
   const [instructionsAccepted, setInstructionsAccepted] = useState(false);
+  const [googleCompletion, setGoogleCompletion] = useState(false);
 
-  useEffect(() => { setReturnTo(readAuthReturn()); }, []);
+  useEffect(() => {
+    const target = readAuthReturn();
+    setReturnTo(target);
+    if (new URLSearchParams(window.location.search).get("google") !== "complete") return;
+    let cancelled = false;
+    setGoogleCompletion(true);
+    void (async () => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData.session?.user;
+      if (!user) {
+        router.replace(target === "/dashboard" ? "/login" : `/login?next=${encodeURIComponent(target)}`);
+        return;
+      }
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role, full_name, phone, parent_phone, grade")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (profileError) {
+        setError("تعذر تحميل بيانات الحساب. حدّث الصفحة وحاول مرة أخرى.");
+        return;
+      }
+      if (profile && profile.role !== "student") {
+        router.replace(await getUserDashboardPath(user.id).catch(() => "/dashboard"));
+        return;
+      }
+      setF({
+        ...empty,
+        fullName: profile?.full_name || String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? ""),
+        email: user.email ?? "",
+        phone: profile?.phone ?? "",
+        parentPhone: profile?.parent_phone ?? "",
+        grade: profile?.grade == null ? "" : String(profile.grade),
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [router]);
   useEffect(() => {
     if (!error) return;
     const timer = window.setTimeout(() => setError(""), 5200);
@@ -59,8 +99,8 @@ export default function SignupForm() {
       if (f.fullName.trim().split(/\s+/).length < 4) return "اكتب اسمك رباعي زي ما هو في بياناتك الصحيحة.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return "اكتب بريد إلكتروني صحيح.";
       if (!isEgPhone(cleanPhone(f.phone))) return "رقم الواتساب غير صحيح. اكتبه 11 رقمًا ويبدأ بـ 01.";
-      if (f.password.length < 8) return "كلمة المرور لازم تكون 8 أحرف أو أرقام على الأقل.";
-      if (f.password !== f.confirm) return "كلمتا المرور مش متطابقتين.";
+      if (!googleCompletion && f.password.length < 8) return "كلمة المرور لازم تكون 8 أحرف أو أرقام على الأقل.";
+      if (!googleCompletion && f.password !== f.confirm) return "كلمتا المرور مش متطابقتين.";
     }
     if (currentStep === 2 && !f.grade) return "اختار صفك الدراسي عشان نجهز لك المحتوى المناسب.";
     if (currentStep === 3) {
@@ -89,6 +129,26 @@ export default function SignupForm() {
     setLoading(true);
     const email = f.email.trim().toLowerCase();
     try {
+      if (googleCompletion) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const user = sessionData.session?.user;
+        if (!user) return setError("انتهت جلسة Google. سجّل الدخول مرة ثانية.");
+        const { error: completionError } = await supabase.rpc("complete_google_student_profile", {
+          p_full_name: f.fullName.trim(),
+          p_phone: cleanPhone(f.phone),
+          p_parent_phone: cleanPhone(f.parentPhone),
+          p_grade: Number(f.grade),
+        });
+        if (completionError) {
+          console.error("Google student profile completion failed:", completionError);
+          return setError("تعذر حفظ بيانات الطالب. تأكد من تشغيل تحديث إكمال حساب Google في Supabase.");
+        }
+        const destination = returnTo === "/dashboard"
+          ? await getUserDashboardPath(user.id).catch(() => "/dashboard")
+          : returnTo;
+        router.replace(destination);
+        return;
+      }
       const { data, error: signupError } = await supabase.auth.signUp({
         email,
         password: f.password,
@@ -119,7 +179,7 @@ export default function SignupForm() {
     return <div className={shellClass}>
       <section className="card auth-card wide signup-wizard-card" dir="rtl">
         <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
-        <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+        <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1 className="signup-welcome">أهلًا بيك</h1>
         <p className="auth-sub">باقي خطوة واحدة ونكون خلصنا.</p>
         <WizardProgress step={4} />
@@ -138,11 +198,12 @@ export default function SignupForm() {
     <div className={shellClass}>
       <section className="card auth-card wide signup-wizard-card" dir="rtl">
         <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
-        <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+        <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1 className="signup-welcome">مرحبًا بيك</h1>
         <p className="auth-sub">إنشاء حساب جديد للبدء</p>
-        <WizardProgress step={step} />
-        <div className="signup-wizard-step-head"><span>الخطوة {step.toLocaleString("en-US")} من 4</span><h2>{stepInfo.title}</h2><p>{stepInfo.subtitle}</p></div>
+        <WizardProgress step={step} total={googleCompletion ? 3 : 4} />
+        <div className="signup-wizard-step-head"><span>الخطوة {step.toLocaleString("en-US")} من {googleCompletion ? "3" : "4"}</span><h2>{stepInfo.title}</h2><p>{googleCompletion ? "كمّل بياناتك عشان يتجهز حسابك الدراسي." : stepInfo.subtitle}</p></div>
+        {step === 1 && !googleCompletion && <><GoogleAuthButton next={returnTo} /><div className="auth-divider"><span>أو كمّل بالبريد الإلكتروني</span></div></>}
 
         <form className={`signup-wizard-fields step-${step}`} onSubmit={onSubmit} noValidate>
           {step === 1 && <>
@@ -152,20 +213,20 @@ export default function SignupForm() {
             </div>
             <div className="field auth-field">
               <label htmlFor="email">البريد الإلكتروني<span className="req">*</span></label>
-              <div className="auth-control"><i className="fa-solid fa-envelope" /><input id="email" type="email" dir="ltr" value={f.email} onChange={set("email")} autoComplete="email" placeholder="name@example.com" /></div>
+              <div className="auth-control"><i className="fa-solid fa-envelope" /><input id="email" type="email" dir="ltr" value={f.email} onChange={set("email")} autoComplete="email" placeholder="name@example.com" readOnly={googleCompletion} /></div>
             </div>
             <div className="field auth-field">
               <label htmlFor="phone">رقم الواتساب<span className="req">*</span></label>
               <div className="auth-control"><i className="fa-solid fa-phone" /><input id="phone" type="tel" inputMode="numeric" dir="ltr" placeholder="01012345678" value={f.phone} onChange={set("phone")} autoComplete="tel" /></div>
             </div>
-            <div className="field auth-field">
+            {!googleCompletion && <div className="field auth-field">
               <label htmlFor="password">كلمة المرور<span className="req">*</span></label>
               <div className="pw-wrap auth-control"><i className="fa-solid fa-lock" /><input id="password" type={showPw ? "text" : "password"} dir="ltr" value={f.password} onChange={set("password")} autoComplete="new-password" placeholder="8 أحرف أو أكثر" /><button type="button" className="pw-toggle signup-password-toggle" aria-label={showPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} title={showPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} onClick={() => setShowPw((value) => !value)}><i className={`fa-solid ${showPw ? "fa-eye-slash" : "fa-eye"}`} /></button></div>
-            </div>
-            <div className="field auth-field">
+            </div>}
+            {!googleCompletion && <div className="field auth-field">
               <label htmlFor="confirm">تأكيد كلمة المرور<span className="req">*</span></label>
               <div className="auth-control"><i className="fa-solid fa-lock" /><input id="confirm" type={showPw ? "text" : "password"} dir="ltr" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" placeholder="أعد كتابة كلمة المرور" /></div>
-            </div>
+            </div>}
           </>}
 
           {step === 2 && <div className="signup-grade-wrap">
@@ -187,7 +248,7 @@ export default function SignupForm() {
           <div className="signup-wizard-actions">
             {step > 1 && <button type="button" className="signup-wizard-back" onClick={previousStep}><i className="fa-solid fa-arrow-right" /> السابق</button>}
             <button type="submit" className="btn auth-submit signup-wizard-next" disabled={loading}>
-              {loading ? <><i className="fa-solid fa-spinner fa-spin" /> جاري إنشاء الحساب</> : step === 3 ? <>إنشاء الحساب وإرسال الكود <i className="fa-solid fa-envelope-circle-check" /></> : <>التالي <i className="fa-solid fa-arrow-left" /></>}
+              {loading ? <><i className="fa-solid fa-spinner fa-spin" /> جاري حفظ بياناتك</> : step === 3 ? <>{googleCompletion ? "حفظ بيانات الحساب" : "إنشاء الحساب وإرسال الكود"} <i className={`fa-solid ${googleCompletion ? "fa-circle-check" : "fa-envelope-circle-check"}`} /></> : <>التالي <i className="fa-solid fa-arrow-left" /></>}
             </button>
           </div>
         </form>

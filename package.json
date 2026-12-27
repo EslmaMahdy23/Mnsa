@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "load-test": "node scripts/load-test.mjs"
+    "load-test": "node scripts/load-test.mjs",
+    "security-audit": "node scripts/security-audit.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
+    "mammoth": "^1.13.1",
     "next": "14.2.15",
     "nodemailer": "^6.9.16",
     "react": "18.3.1",

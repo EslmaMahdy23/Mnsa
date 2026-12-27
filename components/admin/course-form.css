@@ -49,3 +49,25 @@
   .course-form-intro { align-items:flex-start;flex-direction:column;gap:4px; }
   .course-field-row { grid-template-columns:1fr;gap:0;padding:14px; }
 }
+
+.course-challenge-config{margin:16px 0;padding:16px;border:1px solid #cfe7f3;border-radius:15px;background:linear-gradient(135deg,#f8fcff,#eff9fd)}
+.course-challenge-toggle{display:flex;align-items:flex-start;gap:11px;margin:0;padding:0;border:0;background:transparent;color:var(--text)}
+.course-challenge-toggle input{width:18px;height:18px;margin-top:3px;accent-color:#078fbd}
+.course-challenge-toggle>span{display:grid;gap:4px}
+.course-challenge-toggle b{font-size:.88rem}
+.course-challenge-toggle small,.course-challenge-hint{color:var(--muted);font-size:.73rem;line-height:1.65}
+.course-challenge-fields{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(150px,.7fr);gap:13px;margin-top:16px;padding-top:14px;border-top:1px solid #dcecf4}
+.course-challenge-fields .field{min-width:0;margin:0}
+.course-challenge-fields select,.course-challenge-fields input{width:100%;min-width:0}
+.course-challenge-percent{display:flex;align-items:center;gap:9px}
+.course-challenge-percent input{max-width:120px}
+.course-challenge-percent span{color:var(--muted);font-size:.75rem;font-weight:750}
+.course-challenge-hint{display:block;margin-top:7px}
+.course-challenge-readonly{display:flex;align-items:center;gap:9px;margin:14px 0;padding:12px 14px;border:1px solid #cfe7f3;border-radius:12px;background:#f2faff;color:#087fa9;font-size:.78rem;font-weight:750}
+.course-format-config{margin:0 0 18px;padding:16px 17px;border:1px solid #dceaf2;border-radius:14px;background:#f7fbfe}
+.course-format-config .field{max-width:520px;margin:0}
+.course-format-config .hint{margin-top:7px}
+.dash-shell.dark-mode .course-format-config{border-color:#294b61;background:#142b3b}
+.dash-shell.dark-mode .course-challenge-config,.dash-shell.dark-mode .course-challenge-readonly{border-color:#294b61;background:#142b3b;color:#8bdcff}
+.dash-shell.dark-mode .course-challenge-fields{border-color:#294b61}
+@media(max-width:700px){.course-challenge-config{padding:13px}.course-challenge-fields{grid-template-columns:1fr;gap:7px}}

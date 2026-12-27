@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useContext, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { SiteLogo } from "@/components/SiteBrand";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getUserDashboardPath } from "@/lib/auth-return";
@@ -42,39 +43,47 @@ function iconClass(v: string, fallback: string) {
 
 const fmtNum = (n: number) => n.toLocaleString("en-US");
 
-function Counter({ target, on }: { target: number; on: boolean }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min((t - t0) / 1800, 1);
-      setN(Math.round((p === 1 ? 1 : 1 - Math.pow(2, -10 * p)) * target));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [on, target]);
-  return <em>{n.toLocaleString("en-US")}</em>;
-}
-
 function useStatsValue(auto: AutoStats | null) {
   return (it: StatItem) => statValue(it, auto);
+}
+
+async function prepareHomeFont(font: HomeData["content"]["font"]) {
+  const css = fontCss(font);
+  let el = document.getElementById("eh-custom-font") as HTMLStyleElement | null;
+  if (!css) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "eh-custom-font";
+    document.head.appendChild(el);
+  }
+  el.textContent = css;
+
+  if (!document.fonts?.load) return;
+  // Keep the homepage splash visible until the uploaded font is ready.
+  await Promise.race([
+    document.fonts.load('900 16px "EHCustom"').catch(() => []),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 6000)),
+  ]);
+}
+
+function homeFontKey(home: HomeData) {
+  const font = home.content.font;
+  return `${font.url}|${font.format}|${font.scope}`;
 }
 
 export default function Home() {
   const router = useRouter();
   const maintenanceAdmin = useContext(MaintenanceAdminContext);
-  const [statsOn, setStatsOn] = useState(false);
-  const [homeReady, setHomeReady] = useState(false);
-  const statsRef = useRef<HTMLDivElement>(null);
   const [home, setHome] = useState<HomeData>(DEFAULT_HOME);
   const valueOf = useStatsValue(home.auto);
 
   // signed-in users go straight to the dashboard
   useEffect(() => {
-    if (maintenanceAdmin) return;
+    const isAdminPreview = new URLSearchParams(window.location.search).get("preview") === "admin";
+    if (maintenanceAdmin || isAdminPreview) return;
     let cancelled = false;
     async function redirectSignedInUser() {
       const { data } = await supabase.auth.getSession();
@@ -89,42 +98,40 @@ export default function Home() {
   // محتوى الصفحة: المحفوظ يظهر فوراً، والجديد من الداتابيز بيستبدله. لو حصل خطأ بنفضل على اللي معروض (الافتراضي أو المحفوظ)
   useEffect(() => {
     let cancelled = false;
-    const timeout = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-    const prepareFont = async (nextHome: HomeData) => {
-      const css = fontCss(nextHome.content.font);
-      let style = document.getElementById("eh-custom-font") as HTMLStyleElement | null;
-      if (!css) {
-        style?.remove();
-        return;
-      }
-      if (!style) {
-        style = document.createElement("style");
-        style.id = "eh-custom-font";
-        document.head.appendChild(style);
-      }
-      style.textContent = css;
-      await Promise.race([
-        document.fonts.load('16px "EHCustom"').then(() => undefined),
-        timeout(5000),
-      ]);
-    };
+    const cached = readCache<unknown>("public", "home-page", 5 * 60 * 1000);
+    const cachedHome = cached ? parseHomePage(cached) : null;
+    const cachedFontReady = cachedHome ? prepareHomeFont(cachedHome.content.font) : Promise.resolve();
+    const remoteHome = fetchHomeRaw();
+    void remoteHome.catch(() => undefined);
+
+    if (cached) {
+      void cachedFontReady.then(() => {
+        if (cancelled) return;
+        setHome(cachedHome!);
+      });
+    }
     const load = async () => {
-      const cached = readCache<unknown>("public", "home-page", 5 * 60 * 1000);
       try {
-        const raw = await fetchHomeRaw();
+        if (cachedHome) await cachedFontReady;
+        const raw = await remoteHome;
         const nextHome = parseHomePage(raw);
-        await prepareFont(nextHome);
+        if (cancelled) return;
+        if (homeFontKey(nextHome) !== (cachedHome ? homeFontKey(cachedHome) : "")) {
+          await prepareHomeFont(nextHome.content.font);
+        }
         if (cancelled) return;
         setHome(nextHome);
         writeCache("public", "home-page", raw);
       } catch (err) {
         console.error("home content load failed:", err);
-        const fallback = parseHomePage(cached);
-        await prepareFont(fallback).catch(() => undefined);
         if (cancelled) return;
-        setHome(fallback);
+        if (!cachedHome) {
+          const fallback = parseHomePage(null);
+          await prepareHomeFont(fallback.content.font);
+          if (cancelled) return;
+          setHome(fallback);
+        }
       } finally {
-        if (!cancelled) setHomeReady(true);
       }
     };
     void load();
@@ -133,18 +140,7 @@ export default function Home() {
     };
   }, []);
 
-  // الخط المخصّص: بيتحط وقت ما الرئيسية مفتوحة وبيتشيل لما تمشي (مش بيأثر على الداشبورد ولا الكورسات)
-  useEffect(() => {
-    const css = fontCss(home.content.font);
-    let el = document.getElementById("eh-custom-font") as HTMLStyleElement | null;
-    if (!css) { el?.remove(); return; }
-    if (!el) {
-      el = document.createElement("style");
-      el.id = "eh-custom-font";
-      document.head.appendChild(el);
-    }
-    el.textContent = css;
-  }, [home.content.font]);
+  // الخط المخصّص بيتشال لما المستخدم يغادر الرئيسية.
   useEffect(() => () => { document.getElementById("eh-custom-font")?.remove(); }, []);
 
   // scroll reveal (بيتعاد كل ما المحتوى يتغيّر عشان العناصر الجديدة تتراقب)
@@ -158,18 +154,6 @@ export default function Home() {
     document.querySelectorAll(".eh .rv:not(.in)").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [home]);
-
-  // stats counters start when visible
-  const statsShown = !home.layout.hidden.includes("stats");
-  useEffect(() => {
-    if (!statsRef.current) return;
-    const io = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) { setStatsOn(true); io.disconnect(); } },
-      { threshold: 0.4 }
-    );
-    io.observe(statsRef.current);
-    return () => io.disconnect();
-  }, [statsShown]);
 
   const c = home.content;
   const hidden = (k: string) => home.layout.hidden.includes(k as never);
@@ -209,11 +193,12 @@ export default function Home() {
               <i className="fas fa-arrow-left bac-arrow"></i>
             </SmartLink>
           </div>
-          <HomeTeachers />
         </section>
         <div className="divider-line"></div>
       </>
     ),
+
+    teachers: <HomeTeachers content={c.teachers} />,
 
     features: (
       <section className="section-pad features-section" id="features">
@@ -255,13 +240,13 @@ export default function Home() {
     ),
 
     stats: (
-      <div className="stats-section" ref={statsRef}>
+      <div className="stats-section">
         <div className="stats-inner">
           {c.stats.items.filter((s) => !(valueOf(s) === 98 && /[%٪]/.test(s.suffix))).map((s, i) => (
             <Fragment key={i}>
               {i > 0 && <div className="stat-sep"></div>}
               <div className="stat-block">
-                <span className="stat-bigval">{s.prefix}<Counter target={valueOf(s)} on={statsOn} />{s.suffix}</span>
+                <span className="stat-bigval">{s.prefix}<em>{fmtNum(valueOf(s))}</em>{s.suffix}</span>
                 <div className="stat-desc">{s.label}</div>
               </div>
             </Fragment>
@@ -323,19 +308,33 @@ export default function Home() {
         </div>
       </section>
     ),
+    parentFollow: (
+      <section className="parent-follow-section" aria-labelledby="parent-follow-title" dir="rtl">
+        <div className="parent-follow-orbit parent-follow-orbit-a" aria-hidden="true" />
+        <div className="parent-follow-orbit parent-follow-orbit-b" aria-hidden="true" />
+        <div className="parent-follow-copy">
+          <span className="parent-follow-kicker"><i className="fa-solid fa-heart-pulse" /> {c.parentFollow.tag}</span>
+          <h2 id="parent-follow-title">{c.parentFollow.titlePre} <span>{c.parentFollow.titleHighlight}</span></h2>
+          <p>{c.parentFollow.desc}</p>
+          <SmartLink href={c.parentFollow.ctaHref} className="parent-follow-cta">
+            <i className="fa-solid fa-chart-line" /> {c.parentFollow.ctaLabel} <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+          </SmartLink>
+          <small><i className="fa-solid fa-lock" /> {c.parentFollow.note}</small>
+        </div>
+        <div className="parent-follow-preview" aria-hidden="true">
+          <header><span className="parent-follow-preview-icon"><i className="fa-solid fa-chart-pie" /></span><div><b>{c.parentFollow.previewTitle}</b><small>{c.parentFollow.previewSubtitle}</small></div><span className="parent-follow-live"><i /> {c.parentFollow.liveLabel}</span></header>
+          <div className="parent-follow-visual">
+            <div className="parent-follow-ring"><span><i className="fa-solid fa-graduation-cap" /></span></div>
+            <div className="parent-follow-chart"><div className="parent-follow-chart-head"><b>{c.parentFollow.chartTitle}</b><i className="fa-solid fa-arrow-trend-up" /></div><div className="parent-follow-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><div className="parent-follow-chart-foot"><span /><span /><span /></div></div>
+          </div>
+          <div className="parent-follow-preview-footer"><span><i className="fa-solid fa-circle-check" /> {c.parentFollow.footerLabel}</span><span className="parent-follow-footer-dots"><i /><i /><i /></span></div>
+        </div>
+      </section>
+    ),
   };
 
   return (
-    <div className={`eh-home-content${homeReady ? "" : " is-initializing"}`} style={designStyle}>
-      {!homeReady && (
-        <main className="eh-home-initializing" role="status" aria-live="polite" dir="rtl">
-          <span><i className="fa-solid fa-book-open" aria-hidden="true" /></span>
-          <strong>بنجهّز الرئيسية ليك</strong>
-          <small>لحظات ونبدأ...</small>
-          <div><i /></div>
-        </main>
-      )}
-
+    <div className="eh-home-content" style={designStyle}>
       {/* HERO */}
       {!hidden("hero") && <section className="hero" id="hero">
         <div className="hero-mesh"><span></span><span></span><span></span></div>
@@ -409,8 +408,7 @@ export default function Home() {
         <div className="footer-grid">
           <div>
             <div className="footer-logo-wrap">
-              <div className="footer-logo-icon">E</div>
-              <div className="footer-logo-text">Edu<span>Help</span></div>
+              <SiteLogo className="site-logo-footer" />
             </div>
             <p className="footer-desc">{c.footer.desc}</p>
             <div className="socials">
@@ -430,7 +428,10 @@ export default function Home() {
               <h5>{col.heading}</h5>
               <ul>
                 {col.links.map((l, j) => (
-                  <li key={j}><SmartLink href={l.href}>{l.label}</SmartLink></li>
+                  <Fragment key={j}>
+                    <li><SmartLink href={l.href}>{l.label}</SmartLink></li>
+                    {l.href === "#how" && <li><SmartLink href="/parent-access">متابعة ولي أمر</SmartLink></li>}
+                  </Fragment>
                 ))}
               </ul>
             </div>

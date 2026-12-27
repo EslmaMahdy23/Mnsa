@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { GRADES } from "@/lib/validation";
 import { readCache, writeCache } from "@/lib/cache";
+import CourseCover from "@/components/CourseCover";
 import "./home-courses.css";
 
 type HomeCourse = {
@@ -69,12 +70,7 @@ export default function HomeCourses() {
         return (
           <article className="hc-card" key={c.id} onMouseMove={tilt} onMouseLeave={untilt}>
             <Link href={detailsHref} className="hc-cover" aria-label={`معاينة ${c.title}`}>
-              {c.cover_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.cover_url} alt={c.title} loading="lazy" />
-              ) : (
-                <span className="hc-ph"><i className="fa-solid fa-book-open" /></span>
-              )}
+              <CourseCover src={c.cover_url} alt={c.title} placeholderClassName="hc-ph" />
             </Link>
             <div className="hc-body">
               <Link href={detailsHref} className="hc-title-link"><h3>{c.title}</h3></Link>

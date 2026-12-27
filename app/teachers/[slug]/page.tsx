@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { readCache, writeCache } from "@/lib/cache";
 import { fetchHomeRaw, parseHomePage, safeFontUrl } from "@/lib/home-content";
+import CourseCover from "@/components/CourseCover";
 import "../teachers.css";
 import "./public-teacher.css";
 
@@ -143,7 +144,7 @@ export default function PublicTeacherPage() {
               return (
                 <Link href={`/courses/${course.id}`} className="public-teacher-course" key={course.id}>
                   <div className="public-teacher-course-cover">
-                    {course.cover_url ? <img src={course.cover_url} alt={course.title} loading="lazy" /> : <span><i className="fa-solid fa-book-open" /></span>}
+                    <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="public-teacher-course-placeholder" />
                     <span className={`public-teacher-course-price${price === 0 ? " free" : ""}`}>{price === 0 ? "مجاني" : `${number(price)} جنيه`}</span>
                   </div>
                   <div className="public-teacher-course-body">

@@ -2,16 +2,23 @@
 
 import Link from "next/link";
 import { GRADES } from "@/lib/validation";
+import { courseFormatLabel } from "@/lib/course-format";
 import { LoadingButton } from "@/components/dashboard/LoadingState";
+import CourseCover from "@/components/CourseCover";
 
 export type Course = {
   id: string;
   title: string;
   description: string | null;
+  subject?: string | null;
   cover_url: string | null;
   teacher_id: string;
   grade: number | null;
   price: number;
+  is_challenge?: boolean;
+  qualifying_percent?: number;
+  qualifying_exam?: { title: string } | { title: string }[] | null;
+  course_format?: string | null;
 };
 
 type Props = {
@@ -26,19 +33,18 @@ export default function CourseCard({ course: c, teacherName, enrolled, busy, onE
   const price = Number(c.price);
   const free = price === 0;
   const gradeLabel = GRADES.find((g) => g.value === c.grade)?.label;
+  const qualifyingExamTitle = Array.isArray(c.qualifying_exam)
+    ? c.qualifying_exam[0]?.title
+    : c.qualifying_exam?.title;
 
   return (
     <article className="course-card course-listing-card">
       <div className="course-cover">
-        {c.cover_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.cover_url} alt={c.title} loading="lazy" decoding="async" />
-        ) : (
-          <div className="course-ph"><i className="fa-solid fa-book-open" /></div>
-        )}
+        <CourseCover src={c.cover_url} alt={c.title} placeholderClassName="course-ph" />
         <span className={`course-price ${free ? "free" : "paid"}`}>
           {free ? "مجاني" : `${price.toLocaleString("ar-EG-u-nu-latn")} جنيه`}
         </span>
+        {c.is_challenge && <span className="course-challenge-badge"><i className="fa-solid fa-trophy" /> كورس تحدّي</span>}
       </div>
 
       <div className="course-body">
@@ -47,7 +53,9 @@ export default function CourseCard({ course: c, teacherName, enrolled, busy, onE
           <p className="course-meta"><i className="fa-solid fa-chalkboard-user" /> {teacherName ?? "مدرس الكورس"}</p>
           <p className="course-meta"><i className="fa-solid fa-graduation-cap" /> {gradeLabel ?? "كل السنوات"}</p>
         </div>
+        <span className="course-format-badge"><i className="fa-solid fa-layer-group" /> {courseFormatLabel(c.course_format)}</span>
         {c.description && <p className="course-desc">{c.description}</p>}
+        {c.is_challenge && <p className="course-challenge-requirement"><i className="fa-solid fa-bullseye" /> تأهلت من {qualifyingExamTitle ?? "امتحان التصفية"} بنتيجة {Number(c.qualifying_percent ?? 70).toLocaleString("en-US")}% أو أكثر</p>}
       </div>
 
       <div className="course-foot">

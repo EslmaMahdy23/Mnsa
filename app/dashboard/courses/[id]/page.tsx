@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/components/dashboard/ProfileContext";
 import LoadingState from "@/components/dashboard/LoadingState";
+import CourseCover from "@/components/CourseCover";
 import { getMuxPlaybackId, toPlayable, type Playable } from "@/lib/media";
 import { fmtDuration, fmtPct } from "@/lib/exams";
 import CourseContentSummary from "@/components/CourseContentSummary";
@@ -49,7 +50,7 @@ type CourseContentEntry =
   | { kind: "exam"; exam: CourseExam; position: number };
 type LockedItem = { section_id: string; item_id: string; item_type: "lesson" | "exam"; content_kind: "video" | "file" | "exam"; title: string; position: number; blocking_exam_title: string };
 // عنصر المعاينة: بيانات عرض فقط (عنوان ونوع) من get_public_course، من غير أي رابط أو محتوى
-type PreviewItem = { type: "video" | "file" | "exam"; id: string; title: string };
+type PreviewItem = { type: "video" | "file" | "exam"; id: string; title: string; free_preview?: boolean };
 type ExamAttempt = { id: string; exam_id: string | null; started_at: string | null; submitted_at: string | null; score: number | null; total: number | null; percent: number | null; passed: boolean | null; essay_pending: boolean | null };
 // قفل القسم: لو locked، blockingTitle هو الامتحان اللي لازم ينجح فيه الطالب الأول
 type SectionLock = { locked: boolean; blockingTitle: string | null };
@@ -84,6 +85,9 @@ export default function CoursePage() {
   const [expandedLessonId, setExpandedLessonId] = useState<string | null>(null);
   const [previewItems, setPreviewItems] = useState<Record<string, PreviewItem[]>>({});
   const [previewReady, setPreviewReady] = useState(false);
+  // Keep the access flag initialized before effect callbacks are registered.
+  // It must also be safe while the course request is still loading.
+  const canWatch = enrolled || p.role === "admin" || Boolean(course && course.teacher_id === p.id);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,7 +190,12 @@ export default function CoursePage() {
             const map: Record<string, PreviewItem[]> = {};
             const preview = r.data as { sections?: { id: string; items?: PreviewItem[] }[] } | null;
             (preview?.sections ?? []).forEach((section) => {
-              map[section.id] = (section.items ?? []).map((item) => ({ type: item.type, id: item.id, title: item.title }));
+              map[section.id] = (section.items ?? []).map((item) => ({
+                type: item.type,
+                id: item.id,
+                title: item.title,
+                free_preview: item.free_preview === true,
+              }));
             });
             setPreviewItems(map);
             setPreviewReady(true);
@@ -376,7 +385,6 @@ export default function CoursePage() {
     );
   }
 
-  const canWatch = enrolled || p.role === "admin" || course.teacher_id === p.id;
   const lockedItemIds = new Set(lockedItems.map((item) => item.item_id));
   const lessonsOf = (sid: string) => lessons.filter((l) => l.section_id === sid && !lockedItemIds.has(l.id)).sort((a, b) => a.position - b.position);
   const isLocked = (sid: string) => locks[sid]?.locked === true;
@@ -444,11 +452,12 @@ export default function CoursePage() {
     );
   };
 
-  // صف معاينة مقفول (لغير المشتركين): نفس شكل الصف المقفول للمشترك، من غير زر فتح أو رابط
+  // Free lessons stay previewable for signed-in students who have not enrolled.
   const previewRow = (item: PreviewItem) => {
     const kindLabel = item.type === "file" ? "ملف PDF" : item.type === "video" ? "فيديو" : "امتحان";
+    const isFreeLesson = item.free_preview === true && item.type !== "exam";
     return (
-      <div className="cv-item cv-item-locked" key={`preview-${item.id}`} aria-disabled="true">
+      <div className={`cv-item${isFreeLesson ? " cv-item-free-preview" : " cv-item-locked"}`} key={`preview-${item.id}`} aria-disabled={!isFreeLesson}>
         <span className="cv-locked-item-name">
           <i
             className={`fa-solid ${item.type === "exam" ? "fa-clipboard-list cv-locked-kind-exam" : item.type === "video" ? "fa-video cv-locked-kind-video" : "fa-file-pdf cv-locked-kind-file"}`}
@@ -457,11 +466,20 @@ export default function CoursePage() {
           />
           <span>{item.title}</span>
         </span>
-        <span className="cv-locked-item-status">
-          <b>المحتوى للمشتركين فقط</b>
-          <i className="fa-solid fa-lock" aria-hidden="true" />
-        </span>
-        <i className="fa-solid fa-chevron-up cv-locked-item-chevron" aria-hidden="true" />
+        {isFreeLesson ? (
+          <Link className="cv-preview-open" href={`/courses/${id}/preview/${item.id}`}>
+            <i className={`fa-solid ${item.type === "file" ? "fa-file-arrow-down" : "fa-circle-play"}`} />
+            {item.type === "file" ? "افتح المعاينة" : "شاهد مجانًا"}
+          </Link>
+        ) : (
+          <>
+            <span className="cv-locked-item-status">
+              <b>المحتوى للمشتركين فقط</b>
+              <i className="fa-solid fa-lock" aria-hidden="true" />
+            </span>
+            <i className="fa-solid fa-chevron-up cv-locked-item-chevron" aria-hidden="true" />
+          </>
+        )}
       </div>
     );
   };
@@ -488,7 +506,20 @@ export default function CoursePage() {
     setError("");
     setActiveExam(null);
     if (l.kind === "file") void toggleDone(l);
-    if (l.kind === "file" && url.startsWith(`${course?.id}/`)) {
+    const isSupabaseCoursePdf = l.kind === "file" && (() => {
+      if (url.startsWith(`${course?.id}/`)) return true;
+      try {
+        const fileUrl = new URL(url);
+        const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+          ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+          : "";
+        return fileUrl.origin === supabaseOrigin
+          && /\/storage\/v1\/object\/(?:sign|public|authenticated)\/course-pdfs\//i.test(fileUrl.pathname);
+      } catch {
+        return false;
+      }
+    })();
+    if (isSupabaseCoursePdf) {
       setPlaying({ lesson: l, src: { type: "iframe", src: "about:blank" } });
       setIsLoadingPlayback(true);
       const { data: sessionData } = await supabase.auth.getSession();
@@ -500,13 +531,13 @@ export default function CoursePage() {
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.url) { setPlaying(null); setIsLoadingPlayback(false); return setError("مش قادرين نفتح الملف. اتأكد إنك مسجل في الكورس"); }
-      setPlaying({ lesson: l, src: { type: "iframe", src: result.url } });
+      setPlaying({ lesson: l, src: { type: "pdf", src: result.url, downloadSrc: result.downloadUrl || result.url } });
       setIsLoadingPlayback(false);
       requestAnimationFrame(() => document.getElementById("cv-player")?.scrollIntoView({ behavior: "smooth", block: "start" }));
       return;
     }
     if (l.kind === "file") {
-      setPlaying({ lesson: l, src: { type: "iframe", src: url } });
+      setPlaying({ lesson: l, src: { type: "pdf", src: url, downloadSrc: url } });
       setIsLoadingPlayback(false);
       requestAnimationFrame(() => document.getElementById("cv-player")?.scrollIntoView({ behavior: "smooth", block: "start" }));
       return;
@@ -773,7 +804,17 @@ export default function CoursePage() {
             </> : playing && <>
               <div className={`course-watch-player${playing.lesson.kind === "file" ? " document" : ""}`} id="cv-player">
                 {isLoadingPlayback && <div className="course-watch-loading"><i className="fa-solid fa-spinner fa-spin" /> جاري تجهيز المحتوى...</div>}
-                {playing.src.type === "iframe" ? (
+                {playing.src.type === "pdf" ? (
+                  <div className="course-watch-pdf-actions">
+                    <span className="course-watch-pdf-icon"><i className="fa-solid fa-file-pdf" /></span>
+                    <h2>ملف الدرس جاهز</h2>
+                    <p>اختار تفتح الملف في تبويب جديد أو تحمّله على جهازك.</p>
+                    <div>
+                      <a className="btn" href={playing.src.src} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-arrow-up-right-from-square" /> فتح في تبويب جديد</a>
+                      <a className="btn btn-outline" href={playing.src.downloadSrc}><i className="fa-solid fa-download" /> تحميل PDF</a>
+                    </div>
+                  </div>
+                ) : playing.src.type === "iframe" ? (
                   <iframe key={playing.lesson.id} src={playing.src.src} title={playing.lesson.title}
                     allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
                 ) : playing.src.type === "video" ? (
@@ -996,12 +1037,7 @@ export default function CoursePage() {
         <aside className="cv-aside">
           <section className="cv-card">
             <div className="cv-cover">
-              {course.cover_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={course.cover_url} alt={course.title} />
-              ) : (
-                <div className="cv-ph"><i className="fa-solid fa-book-open" /></div>
-              )}
+              <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="cv-ph" />
             </div>
 
             {canWatch && (
@@ -1031,6 +1067,14 @@ export default function CoursePage() {
               <Link className="cv-lecture-schedule cv-mistakes-link" href={`/dashboard/courses/${course.id}/mistakes`}>
                 <span><i className="fa-solid fa-triangle-exclamation" /></span>
                 <span><b>غلطاتي في الكورس</b><small>راجع الأسئلة اللي إجابتك فيها غلط</small></span>
+                <i className="fa-solid fa-arrow-left" />
+              </Link>
+            )}
+
+            {canWatch && (
+              <Link className="cv-lecture-schedule" href={`/dashboard/study-plan?course=${course.id}`}>
+                <span><i className="fa-solid fa-calendar-check" /></span>
+                <span><b>خطة مذاكرة الكورس</b><small>وزّع دروس الكورس على الأيام قبل امتحانك</small></span>
                 <i className="fa-solid fa-arrow-left" />
               </Link>
             )}

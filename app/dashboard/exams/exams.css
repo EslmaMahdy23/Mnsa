@@ -198,6 +198,32 @@
 .dash-shell.dark-mode .ex-result .hint { color:#a6b6c6; }
 .dash-shell.dark-mode .ex-result .btn-outline { border-color:#3d6885;color:#9ddaff;background:#142a3c; }
 .dash-shell.dark-mode .ex-result .btn-outline:hover { background:#1a3a50; }
+.exam-importer { display:grid; gap:13px; margin:16px 0 20px; padding:16px; border:1px solid #d8e8f3; border-radius:16px; background:linear-gradient(145deg,#f7fcff,#eef8fd); }
+.exam-importer-head { display:flex; align-items:center; gap:11px; }
+.exam-importer-icon { display:grid; width:40px; height:40px; place-items:center; flex:none; border-radius:12px; color:#078abd; background:#dff4fc; }
+.exam-importer-head b { display:block; color:#17344d; font-size:.96rem; }
+.exam-importer-head p { margin:3px 0 0; color:#708298; font-size:.79rem; }
+.exam-importer-actions,.exam-importer-commit { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.exam-importer-actions .btn,.exam-importer-commit .btn { min-height:40px; }
+.exam-importer-template { padding:8px 10px; border:0; background:transparent; color:#087fae; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; }
+.exam-importer-preview { display:grid; gap:10px; padding:12px; border:1px solid #dce8f1; border-radius:12px; background:#fff; }
+.exam-importer-summary { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; color:#20364c; font-size:.82rem; }
+.exam-importer-summary span { color:#078abd; font-weight:800; }
+.exam-importer-sample { display:grid; gap:5px; margin:0; padding-inline-start:23px; color:#53677d; font-size:.8rem; }
+.exam-importer-sample li { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.exam-importer-warnings { padding:10px 12px; border:1px solid #f0d6a5; border-radius:10px; background:#fff9ed; color:#74551c; font-size:.78rem; }
+.exam-importer-warnings ul { display:grid; gap:3px; margin:5px 0 0; padding-inline-start:20px; }
+.exam-importer-warnings small,.exam-importer-note { color:#8a795c; font-size:.73rem; }
+.exam-importer-error { margin:0; color:#b93845; font-size:.8rem; font-weight:700; }
+.exam-importer-format { border-top:1px solid #dce8f1; padding-top:9px; color:#52677b; font-size:.8rem; }
+.exam-importer-format summary { width:fit-content; color:#087fae; font-weight:800; cursor:pointer; }
+.exam-importer-format pre { max-height:260px; overflow:auto; margin:10px 0 0; padding:12px; border-radius:10px; background:#fff; color:#30445a; direction:rtl; text-align:right; white-space:pre-wrap; font-family:inherit; font-size:.76rem; line-height:1.8; }
+.dash-shell.dark-mode .exam-importer { border-color:#2c4b63; background:linear-gradient(145deg,#152a3a,#112333); }
+.dash-shell.dark-mode .exam-importer-head b,.dash-shell.dark-mode .exam-importer-summary { color:#e6f2fb; }
+.dash-shell.dark-mode .exam-importer-head p,.dash-shell.dark-mode .exam-importer-sample { color:#a8bac9; }
+.dash-shell.dark-mode .exam-importer-preview,.dash-shell.dark-mode .exam-importer-format pre { border-color:#2b455a; background:#101e2b; color:#dce8f2; }
+.dash-shell.dark-mode .exam-importer-format { border-color:#2b455a; }
+.dash-shell.dark-mode .exam-importer-warnings { border-color:#5f4d2f; background:#2b261d; color:#f1d69b; }
 @media (max-width: 600px) {
   .ex-result { padding: 28px 18px 22px; border-radius: 20px; }
   .ex-result .adm-actions { flex-direction: column; }
@@ -221,4 +247,8 @@
   .dash-shell.dark-mode .exam-attempt-results-table td::before { color:#9db0c2; }
   .exam-result-actions { flex-direction:column; }
   .exam-result-actions .btn { width:100%; }
+  .exam-importer { padding:12px; }
+  .exam-importer-actions,.exam-importer-commit { align-items:stretch; flex-direction:column; }
+  .exam-importer-actions .btn,.exam-importer-commit .btn { width:100%; }
+  .exam-importer-template { align-self:flex-start; }
 }

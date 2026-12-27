@@ -40,7 +40,7 @@
 .public-teacher-course-cover>img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .public-teacher-course:hover .public-teacher-course-cover>img{transform:scale(1.035)}
 .public-teacher-course-cover>span:not(.public-teacher-course-price){display:grid;width:100%;height:100%;place-items:center;color:#8a61bf;font-size:2.1rem}
-.public-teacher-course-price{position:absolute;top:12px;left:12px;padding:6px 10px;border:1px solid rgba(255,255,255,.75);border-radius:999px;background:rgba(36,31,51,.78);color:#fff;font-size:.67rem;font-weight:900;backdrop-filter:blur(8px)}
+.public-teacher-course-price{position:absolute;top:auto;right:auto;bottom:8px;left:8px;padding:3px 8px;border:1px solid rgba(255,255,255,.75);border-radius:8px;background:rgba(36,31,51,.78);color:#fff;font-size:.61rem;font-weight:900;backdrop-filter:blur(8px)}
 .public-teacher-course-price.free{background:rgba(31,139,93,.9)}
 .public-teacher-course-body{display:flex;flex:1;flex-direction:column;padding:15px 16px 14px}
 .public-teacher-course-grade{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;color:#8960bd;font-size:.67rem;font-weight:850}
@@ -60,7 +60,7 @@
 .public-teacher-loader.error{background:#fff0f0;color:#bd555d}
 .public-teacher-primary{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:10px;background:#7043b2;color:#fff;font-size:.76rem;font-weight:900;text-decoration:none}
 @media(max-width:900px){.public-teacher-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.public-teacher-page{padding:18px 13px 56px}.public-teacher-hero{grid-template-columns:1fr;justify-items:center;gap:13px;padding:24px 18px;text-align:center}.public-teacher-photo-wrap{width:118px;height:118px}.public-teacher-info{width:100%}.public-teacher-tags,.public-teacher-stats{justify-content:center}.public-teacher-bio{margin-inline:auto}.public-teacher-section-head{align-items:flex-start}.public-teacher-course-grid{grid-template-columns:1fr}.public-teacher-course{display:grid;grid-template-columns:118px minmax(0,1fr);min-height:150px}.public-teacher-course-cover{height:100%;min-height:150px}.public-teacher-course-body{padding:12px}.public-teacher-course-body>p{min-height:0}.public-teacher-course-footer{align-items:flex-start;flex-direction:column;gap:5px;padding-top:9px}.public-teacher-course-price{top:8px;left:6px;padding:5px 7px;font-size:.61rem}}
+@media(max-width:620px){.public-teacher-page{padding:18px 13px 56px}.public-teacher-hero{grid-template-columns:1fr;justify-items:center;gap:13px;padding:24px 18px;text-align:center}.public-teacher-photo-wrap{width:118px;height:118px}.public-teacher-info{width:100%}.public-teacher-tags,.public-teacher-stats{justify-content:center}.public-teacher-bio{margin-inline:auto}.public-teacher-section-head{align-items:flex-start}.public-teacher-course-grid{grid-template-columns:1fr}.public-teacher-course{display:grid;grid-template-columns:118px minmax(0,1fr);min-height:150px}.public-teacher-course-cover{height:100%;min-height:150px}.public-teacher-course-body{padding:12px}.public-teacher-course-body>p{min-height:0}.public-teacher-course-footer{align-items:flex-start;flex-direction:column;gap:5px;padding-top:9px}.public-teacher-course-price{top:auto;right:auto;bottom:6px;left:6px;padding:3px 7px;font-size:.58rem}}
 @media(max-width:380px){.public-teacher-course{grid-template-columns:94px minmax(0,1fr)}.public-teacher-course-cover{min-height:165px}.public-teacher-course-footer>span:first-child{font-size:.6rem}.public-teacher-section-head{flex-direction:column}.public-teacher-stats>div{min-width:135px}}
 @media(prefers-reduced-motion:reduce){.public-teacher-course,.public-teacher-course-cover>img{transition:none}.public-teacher-course:hover{transform:none}}
 
@@ -279,4 +279,24 @@
   .public-teacher-course-body>p{min-height:0}
   .public-teacher-course-footer{align-items:center!important;flex-direction:row!important;justify-content:space-between;flex-wrap:wrap;gap:8px!important}
   .public-teacher-course-footer>span:first-child{white-space:normal}
+}
+
+/* CourseCover renders an image inside its own frame; fit teacher thumbnails without cropping. */
+.public-teacher-course-cover .course-cover-frame,
+.public-teacher-course-cover .course-cover-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+.public-teacher-course-cover .course-cover-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: none !important;
+}
+.public-teacher-course-cover {
+  background: #f4f8fb;
 }

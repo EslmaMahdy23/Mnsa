@@ -15,6 +15,9 @@ type MetricSet = {
 type AlertRow = { key: string; severity: "critical" | "warning" | "notice" | "ok"; title: string; detail: string; href: string };
 type Activity = { occurred_at: string; event_type: string; title: string; detail: string; severity: string };
 type Snapshot = { checked_at: string; metrics: MetricSet; alerts: AlertRow[]; events: Activity[] };
+type HealthCheck = { id: string; label: string; status: "ok" | "warning" | "critical"; detail: string };
+type Incident = { id: number; created_at: string; event_type: string; feature: string; error_code: string | null; http_status: number | null };
+type HealthSnapshot = { checked_at: string; checks: HealthCheck[]; incidents: Incident[]; incidents_configured: boolean; error_count_24h: number | null };
 const num = (value?: number | null) => Number(value ?? 0).toLocaleString("en-US");
 const date = (value?: string | null) => value ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "لا يوجد تسجيل بعد";
 const eventIcon: Record<string, string> = { signin: "fa-right-to-bracket", account: "fa-user-plus", course: "fa-book-open", exam: "fa-file-circle-check", topup: "fa-wallet", support: "fa-headset", teacher: "fa-chalkboard-user" };
@@ -24,11 +27,19 @@ export default function PlatformStatusPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
+  const [health, setHealth] = useState<HealthSnapshot | null>(null);
+  const [healthError, setHealthError] = useState("");
   const [eventsOpen, setEventsOpen] = useState(true);
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: err } = await supabase.rpc("admin_platform_status");
+    const [{ data, error: err }, { data: sessionData }] = await Promise.all([supabase.rpc("admin_platform_status"), supabase.auth.getSession()]);
+    const healthResponse = sessionData.session?.access_token
+      ? await fetch("/api/admin/platform-health", { headers: { Authorization: `Bearer ${sessionData.session.access_token}` }, cache: "no-store" })
+      : null;
+    const healthBody = healthResponse?.ok ? await healthResponse.json().catch(() => null) : null;
     setLoading(false);
+    if (healthBody?.checks) { setHealth(healthBody as HealthSnapshot); setHealthError(""); }
+    else { setHealth(null); setHealthError("تعذر فحص الخدمات الآن."); }
     if (err) {
       console.error("admin_platform_status failed:", err);
       setError(adminErrorMessage(err, "تعذر الاتصال ببيانات المراقبة. تأكد من تشغيل تحديث قاعدة البيانات."));
@@ -44,6 +55,8 @@ export default function PlatformStatusPage() {
   const alerts = snapshot?.alerts ?? [];
   const criticalCount = alerts.filter((a) => a.severity === "critical").length;
   const warningCount = alerts.filter((a) => a.severity === "warning").length;
+  const systemIssues = health?.checks.filter((check) => check.status !== "ok") ?? [];
+  const featureNames: Record<string, string> = { courses: "الكورسات", lessons: "الدروس", exams: "الامتحانات", files: "الملفات", wallet: "المحفظة", auth: "تسجيل الدخول", certificates: "الشهادات", support: "الدعم", profile: "الملف الشخصي", admin: "لوحة الإدارة", forum: "المنتدى", schedules: "الجداول والحصص", study_plan: "خطة المذاكرة", parent_reports: "تقارير ولي الأمر", notifications: "الإشعارات", other: "ميزة أخرى" };
 
   return <main className="platform-status" dir="rtl">
     <section className="psoc-hero">
@@ -60,6 +73,15 @@ export default function PlatformStatusPage() {
       <Kpi icon="fa-users" label="الحسابات" value={m ? num(m.accounts_total) : "—"} tone="blue" />
       <Kpi icon="fa-envelope-circle-check" label="بريد غير مؤكد" value={m ? num(m.unconfirmed_emails) : "—"} tone="amber" />
       <Kpi icon="fa-file-circle-check" label="تسليم امتحان · 24 ساعة" value={m ? num(m.exams_submitted_24h) : "—"} tone="green" />
+    </section>
+
+    <section className="psoc-panel psoc-health-panel">
+      <header className="psoc-panel-head"><div><span className="psoc-kicker">فحص مباشر للخدمات</span><h2>تشغيل المنصة</h2></div><span className={`psoc-alert-count${systemIssues.some((x) => x.status === "critical") ? " danger" : systemIssues.length ? " warn" : " safe"}`}>{health ? systemIssues.length ? `${num(systemIssues.length)} تحتاج متابعة` : "الخدمات تستجيب" : "جارٍ الفحص"}</span></header>
+      {healthError ? <p className="psoc-health-note">{healthError} جرّب تحديث الحالة.</p> : <>
+        <div className="psoc-health-checks">{health?.checks.map((check) => <article className={`psoc-health-check ${check.status}`} key={check.id}><span><i className={`fa-solid ${check.status === "ok" ? "fa-circle-check" : "fa-triangle-exclamation"}`} /></span><div><b>{check.label}</b><small>{check.detail}</small></div></article>)}</div>
+        <div className="psoc-incident-head"><b>أخطاء التطبيق المسجلة خلال 24 ساعة</b><span>{health?.error_count_24h == null ? "—" : num(health.error_count_24h)}</span></div>
+        {!health?.incidents_configured ? <p className="psoc-health-note">سجّل الأخطاء يحتاج تشغيل ملف <code>supabase/_platform_error_monitoring.sql</code>.</p> : health?.incidents.length ? <div className="psoc-incident-list">{health.incidents.slice(0, 6).map((incident) => <article key={incident.id}><span className="psoc-incident-dot" /><b>{featureNames[incident.feature] || "ميزة أخرى"}</b><small>{incident.error_code || incident.event_type}{incident.http_status ? ` · ${incident.http_status}` : ""}</small><time>{date(incident.created_at)}</time></article>)}</div> : <p className="psoc-health-note">لا توجد أخطاء مسجلة في الفترة دي.</p>}
+      </>}
     </section>
 
     <section className="psoc-main-grid">

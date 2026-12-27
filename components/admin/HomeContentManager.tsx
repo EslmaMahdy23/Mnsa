@@ -24,6 +24,7 @@ import {
   type SectionKey,
 } from "@/lib/home-content";
 import "./home-content.css";
+import SiteLogoManager from "@/components/admin/SiteLogoManager";
 
 type Obj = Record<string, any>;
 
@@ -31,7 +32,7 @@ const IMG_MAX = 2 * 1024 * 1024;
 const TITLE_OF = (k: SectionKey) => SECTIONS.find((s) => s.key === k)?.title ?? k;
 
 function dbMessage(err: { code?: string; message?: string } | null, fallback: string) {
-  if (err?.message?.includes("bad layout order")) return "شغّل ملف supabase/60_home_layout_controls.sql في Supabase لدعم ترتيب الأقسام الجديدة";
+  if (err?.message?.includes("bad layout order")) return "شغّل ملف supabase/101_home_admin_sections.sql في Supabase لدعم أقسام المدرسين ومتابعة ولي الأمر";
   if (err?.code === "PGRST202") return "لازم تشغّل ملف supabase/31_home_content.sql في Supabase الأول";
   if (err?.code === "22023") return "المحتوى مرفوض: فيه رابط غير آمن أو نص طويل جداً أو عدد عناصر زيادة";
   return adminErrorMessage(err, fallback);
@@ -408,10 +409,6 @@ export default function HomeContentManager() {
         return setError("الألوان لازم تكون بصيغة HEX كاملة، مثال: #1eb1ff");
       }
     }
-    if (k === "maintenance") {
-      const durationMs = (Number(nextContent.returnHours) * 60 + Number(nextContent.returnMinutes)) * 60_000;
-      nextContent.returnAt = durationMs > 0 ? new Date(Date.now() + durationMs).toISOString() : "";
-    }
     const { error: err } = await supabase.rpc("admin_save_home_content", { p_key: k, p_content: nextContent });
     setBusy(null);
     if (err) {
@@ -430,7 +427,13 @@ export default function HomeContentManager() {
     const next = !saved!.maintenance.enabled;
     if (next && !confirm("هتوقّف المنصة عن الطلاب والزوار (هيشوفوا صفحة الصيانة)، والأدمن بس هيفضل يشتغل. متأكد؟")) return;
     setError(""); setOk(""); setBusy("maintenance-toggle");
-    const content = { ...saved!.maintenance, enabled: next };
+    // Use the latest entered duration even if the admin hasn't saved the message fields.
+    const content = {
+      ...saved!.maintenance,
+      returnHours: Number(draft!.maintenance.returnHours) || 0,
+      returnMinutes: Number(draft!.maintenance.returnMinutes) || 0,
+      enabled: next,
+    };
     if (next) {
       const durationMs = (Number(content.returnHours) * 60 + Number(content.returnMinutes)) * 60_000;
       content.returnAt = durationMs > 0 ? new Date(Date.now() + durationMs).toISOString() : "";
@@ -444,7 +447,7 @@ export default function HomeContentManager() {
     removeCache("public", "maintenance");
     setSaved((s) => ({ ...s!, maintenance: content }));
     setDraft((d) => ({ ...d!, maintenance: content }));
-    setOk(next ? "وضع الصيانة شغّال دلوقتي ✔ (أي حد فاتح الموقع هيشوفها خلال دقيقة)" : "المنصة رجعت تشتغل للجميع ✔");
+    setOk(next ? "وضع الصيانة شغّال دلوقتي ✔ العداد بدأ، وانتهاءه مش هيفتح الموقع تلقائيًا" : "المنصة رجعت تشتغل للجميع ✔");
   }
 
   async function resetSection(def: SectionDef) {
@@ -502,6 +505,8 @@ export default function HomeContentManager() {
         <a className="hm-preview-link" href="/" target="_blank" rel="noreferrer"><i className="fa-solid fa-arrow-up-right-from-square" /> معاينة الموقع</a>
       </header>
 
+      <SiteLogoManager />
+
       <nav className="hm-shortcuts" aria-label="اختصارات إدارة الصفحة الرئيسية">
         <a href="#hm-content"><i className="fa-solid fa-pen-to-square" /><span><b>تعديل المحتوى</b><small>النصوص والصور والأقسام</small></span><i className="fa-solid fa-arrow-left hm-shortcut-arrow" /></a>
         <a href="#hm-layout"><i className="fa-solid fa-list-ol" /><span><b>ترتيب الأقسام</b><small>إظهار، إخفاء، وتحريك</small></span><i className="fa-solid fa-arrow-left hm-shortcut-arrow" /></a>
@@ -533,6 +538,7 @@ export default function HomeContentManager() {
               value={draft.maintenance as Obj}
               onChange={(nv) => { setOk(""); setDraft((d) => ({ ...d!, maintenance: nv as HomeContent["maintenance"] })); }}
             />
+            <p className="hm-maint-note"><i className="fa-solid fa-circle-info" /> العداد يبدأ لحظة تشغيل الصيانة. عند وصوله للصفر، تظل المنصة مغلقة حتى تضغط «إيقاف وضع الصيانة» بنفسك.</p>
             <div className="adm-actions">
               <button type="button" className="btn btn-sm" disabled={!mDirty || busy === "maintenance"} onClick={() => saveSection(mDef)}>
                 {busy === "maintenance" ? "جاري الحفظ..." : "حفظ رسالة الصيانة"}
@@ -581,7 +587,7 @@ export default function HomeContentManager() {
       <div id="hm-content" className="hm-content-groups">
       {([
         { title: "مقدمة الصفحة", description: "الواجهة الرئيسية والشريط المتحرك في أول الصفحة.", icon: "fa-flag", keys: ["hero", "marquee"] },
-        { title: "أقسام الصفحة", description: "المواد، مميزات المنصة، طريقة العمل، والإحصائيات والأسئلة الشائعة.", icon: "fa-layer-group", keys: ["subjects", "features", "how", "stats", "teach", "faq"] },
+        { title: "أقسام الصفحة", description: "المواد والمدرسون ومميزات المنصة وطريقة العمل والإحصائيات والأسئلة الشائعة.", icon: "fa-layer-group", keys: ["subjects", "teachers", "features", "how", "stats", "teach", "faq", "parentFollow"] },
         { title: "نهاية الصفحة", description: "دعوة التسجيل ومعلومات الفوتر وروابطه.", icon: "fa-rectangle-list", keys: ["cta", "footer"] },
         { title: "شكل الموقع", description: "الخط والمقاسات والألوان والاستدارة الخاصة بالصفحة الرئيسية.", icon: "fa-palette", keys: ["font", "design"] },
       ] as const).map((group) => (

@@ -9,6 +9,7 @@ import { useProfile } from "@/components/dashboard/ProfileContext";
 import ParentReportActions from "@/components/parent-report/ParentReportActions";
 import ParentReportPeriodPicker from "@/components/parent-report/ParentReportPeriodPicker";
 import { defaultParentReportPeriod, type ParentReportPeriod } from "@/components/parent-report/period";
+import "./teacher-students-grid.css";
 
 type CourseOpt = { id: string; title: string };
 type Attempt = { exam_id: string | null; percent: number | null; passed: boolean | null; pending: boolean; submitted_at: string };
@@ -182,74 +183,23 @@ export default function TeacherStudentsPage() {
         </p>
       )}
 
-      <div className="card adm-table-wrap">
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>الطالب</th>
-              <th>متابعة ولي الأمر</th>
-              <th>السنة</th>
-              <th>اشترك</th>
-              <th>التقدم</th>
-              <th>آخر نشاط</th>
-              {(data?.exams ?? []).map((e) => (
-                <th key={e.id}>{e.title}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {students.map((s) => {
-              const p = pct(s);
-              return (
-                <tr key={s.user_id}>
-                  <td><strong>{s.name || "بدون اسم"}</strong></td>
-                  <td><ParentReportActions
-                    studentId={s.user_id}
-                    studentName={s.name}
-                    parentPhone={s.parent_phone}
-                    initialToken={parentLinks[s.user_id]?.token}
-                    initialPeriod={parentLinks[s.user_id]?.period}
-                    selectedPeriod={reportPeriod}
-                  /></td>
-                  <td>{GRADES.find((g) => g.value === s.grade)?.label ?? "—"}</td>
-                  <td>{fmtDate(s.enrolled_at)}</td>
-                  <td>
-                    <div style={{ background: "#e5e7eb", borderRadius: 999, height: 8, minWidth: 90 }}>
-                      <div style={{ width: `${p}%`, background: "#16a34a", height: "100%", borderRadius: 999 }} />
-                    </div>
-                    <div className="adm-sub">
-                      {s.content_done.toLocaleString("ar-EG-u-nu-latn")} / {total.toLocaleString("ar-EG-u-nu-latn")} ({p.toLocaleString("ar-EG-u-nu-latn")}٪)
-                    </div>
-                  </td>
-                  <td>{s.last_activity ? fmtDate(s.last_activity) : "—"}</td>
-                  {(data?.exams ?? []).map((e) => {
-                    const a = s.attempts.find((x) => x.exam_id === e.id);
-                    return (
-                      <td key={e.id}>
-                        {!a ? (
-                          <span className="adm-sub">لم يحل</span>
-                        ) : a.pending ? (
-                          <span className="adm-badge draft">مستني تصحيح</span>
-                        ) : a.passed ? (
-                          <span className="adm-badge ok">{(a.percent ?? 0).toLocaleString("ar-EG-u-nu-latn")}٪ ناجح</span>
-                        ) : (
-                          <span className="adm-badge" style={{ background: "#fee2e2", color: "#b91c1c" }}>
-                            {(a.percent ?? 0).toLocaleString("ar-EG-u-nu-latn")}٪ راسب
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {loading && <p className="empty">جاري التحميل...</p>}
-        {!loading && data && students.length === 0 && (
-          <p className="empty">{all.length === 0 ? "لسه مفيش طلاب مشتركين في الكورس ده." : "مفيش طالب بالاسم ده."}</p>
-        )}
-      </div>
+      <section className="teacher-students-grid" aria-label="طلاب الكورس">
+        {students.map((s) => {
+          const progress = pct(s);
+          return <article className="teacher-student-card" key={s.user_id}>
+            <header className="teacher-student-head"><span className="teacher-student-avatar"><i className="fa-solid fa-user-graduate" /></span><div><h2>{s.name || "بدون اسم"}</h2><small>{GRADES.find((g) => g.value === s.grade)?.label ?? "الصف غير محدد"}</small></div><span className="teacher-student-joined"><small>اشترك</small><b>{fmtDate(s.enrolled_at)}</b></span></header>
+            <div className="teacher-student-progress"><div><span>إنجاز محتوى الكورس</span><b>{progress.toLocaleString("en-US")}%</b></div><div className="teacher-student-progress-track"><i style={{ width: `${progress}%` }} /></div><small>{s.content_done.toLocaleString("en-US")} من {total.toLocaleString("en-US")} عنصر</small></div>
+            <div className="teacher-student-activity"><span><i className="fa-regular fa-clock" /> آخر نشاط</span><b>{s.last_activity ? fmtDate(s.last_activity) : "لا يوجد نشاط مسجل"}</b></div>
+            {(data?.exams ?? []).length > 0 && <div className="teacher-student-exams"><h3><i className="fa-solid fa-file-circle-check" /> نتائج الامتحانات</h3><div>{data!.exams.map((exam) => {
+              const attempt = s.attempts.find((item) => item.exam_id === exam.id);
+              return <span className={`teacher-student-exam ${!attempt ? "not-started" : attempt.pending ? "pending" : attempt.passed ? "passed" : "failed"}`} key={exam.id} title={exam.title}><small>{exam.title}</small><b>{!attempt ? "لم يحل" : attempt.pending ? "بانتظار التصحيح" : `${(attempt.percent ?? 0).toLocaleString("en-US")}% · ${attempt.passed ? "ناجح" : "يحتاج مراجعة"}`}</b></span>;
+            })}</div></div>}
+            <details className="teacher-student-parent"><summary><i className="fa-solid fa-user-shield" /> متابعة ولي الأمر <i className="fa-solid fa-chevron-down" /></summary><ParentReportActions studentId={s.user_id} studentName={s.name} parentPhone={s.parent_phone} initialToken={parentLinks[s.user_id]?.token} initialPeriod={parentLinks[s.user_id]?.period} selectedPeriod={reportPeriod}/></details>
+          </article>;
+        })}
+        {loading && <p className="teacher-students-empty">جاري تحميل الطلاب...</p>}
+        {!loading && data && students.length === 0 && <p className="teacher-students-empty">{all.length === 0 ? "لسه مفيش طلاب مشتركين في الكورس ده." : "مفيش طالب بالاسم ده."}</p>}
+      </section>
     </>
   );
 }

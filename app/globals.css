@@ -3,19 +3,101 @@
   --card: #ffffff;
   --text: #0b0f2e;
   --muted: #666b85;
-  --primary: #1EB1FF;
-  --primary-dark: #0A84CC;
+  --primary: #0B7FC4;
+  --primary-dark: #0868A3;
   --primary-soft: #e8f6ff;
   --border: #e4e6f0;
   --error: #dc2626;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-page-title: 30px;
+  --font-section-title: 20px;
+  --font-body: 15px;
+  --font-caption: 13px;
+  --content-max: 1180px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+
+.site-logo-image, .site-logo-fallback { display: inline-flex; align-items: center; justify-content: center; flex: none; object-fit: contain; vertical-align: middle; }
+.site-logo-image { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.site-logo-light { display: inline-flex; }
+.site-logo-dark { display: none; }
+.eh.dark-mode .site-logo-light { display: none; }
+.eh.dark-mode .site-logo-dark { display: inline-flex; }
+.dash-side .site-logo-image.site-logo-light { display: none; }
+.dash-side .site-logo-image.site-logo-dark.dash-logo-full { display: block; }
+.dash-side .site-logo-image.site-logo-dark.dash-logo-mini { display: none; }
+.site-logo-fallback { direction: ltr; color: inherit; font: inherit; line-height: 1; white-space: nowrap; }
+.site-logo-nav { width: auto; height: 38px; max-width: 176px; }
+.site-logo-fallback.site-logo-nav { gap: 9px; font-size: 1.35rem; font-weight: 900; }
+.site-logo-footer { width: auto; height: 46px; max-width: 220px; }
+.site-logo-fallback.site-logo-footer { font-size: 1.4rem; font-weight: 900; color: #172541; }
+.site-logo-auth { width: auto; height: 44px; max-width: 220px; }
+.site-logo-fallback.site-logo-auth { color: var(--auth-cyan-dark, #078bd0); font-size: 1.55rem; font-weight: 900; }
+.site-logo-maintenance { width: auto; height: 48px; max-width: 200px; }
+.site-logo-fallback.site-logo-maintenance { font-size: 1.35rem; font-weight: 900; }
+.site-logo-parent { width: auto; height: 42px; max-width: 200px; }
+.site-logo-fallback.site-logo-parent { font-size: 1.25rem; font-weight: 900; }
+.site-logo-certificate { width: auto; height: 48px; max-width: 230px; }
+.site-logo-fallback.site-logo-certificate { color: #087fae; font-size: 1.65rem; font-weight: 900; }
+.site-logo-image.dash-logo-full, .site-logo-fallback.dash-logo-full { display: block; width: min(100%, 190px); height: 42px; margin-inline: auto; }
+.site-logo-fallback.dash-logo-full { font-size: 1.7rem; font-weight: 900; }
+.site-logo-image.dash-logo-mini, .site-logo-fallback.dash-logo-mini { display: none; }
+.site-logo-fallback.dash-logo-mini { font-size: 1.5rem; font-weight: 900; }
+.site-logo-image.dash-logo-mini.compact { width: 42px; height: 42px; margin-inline: auto; }
+.site-logo-image.compact { object-fit: contain; }
+.course-cover-placeholder { display:grid; place-items:center; overflow:hidden; background:linear-gradient(145deg,#eaf8fc,#f5f9ff); }
+.course-cover-frame { display:block; width:100%; height:100%; overflow:hidden; }
+.course-cover-placeholder .site-logo-image.site-logo-light { display:block!important; width:min(74%,230px); height:auto; max-height:68%; object-fit:contain; }
+.course-cover-placeholder .site-logo-image.site-logo-dark { display:none!important; }
+.course-cover-placeholder .site-logo-fallback { color:#172541; font-size:clamp(.8rem,2vw,1.6rem); font-weight:900; }
+.course-cover-placeholder .site-logo-fallback span { color:#0797d0; }
+.course-cover-placeholder.compact .site-logo-image.site-logo-light { width:min(84%,42px); height:auto; max-height:82%; }
+.course-cover-placeholder.compact .site-logo-fallback { font-size:.65rem; }
+.eh.dark-mode .course-cover-placeholder.hc-ph { background:linear-gradient(145deg,#eaf8fc,#f5f9ff)!important; }
+.dash-shell.dark-mode .course-cover-placeholder.shared-files-choice-cover,.dash-shell.dark-mode .course-cover-placeholder.study-ai-course-icon,.study-ai.dark-mode .course-cover-placeholder.study-ai-course-icon { background:linear-gradient(145deg,#eaf8fc,#f5f9ff)!important; color:#172541!important; }
+.catalog-cover-placeholder,.admin-course-cover-placeholder,.public-teacher-course-placeholder { width:100%; height:100%; }
+.admin-course-cover-placeholder { min-height:100%; }
+.public-teacher-course-placeholder { display:grid!important; }
+.course-cover-placeholder.cv-ph { width:100%; }
+.course-cover-placeholder.course-ph { background:linear-gradient(145deg,#eaf8fc,#f5f9ff); }
+.course-cover-placeholder.hc-ph { background:linear-gradient(145deg,#eaf8fc,#f5f9ff); }
+
+.site-logo-manager { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; margin: 0 0 16px; padding: 18px; }
+.site-logo-manager-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #e8f6ff; color: #078bd0; font-size: 1.1rem; }
+.site-logo-manager-main h2 { margin: 0 0 3px; color: #172541; font-size: 1.05rem; }
+.site-logo-manager-main > p { margin: 0 0 8px; color: #68778b; font-size: .84rem; }
+.site-logo-guidance { color: #426078; font-size: .82rem; }
+.site-logo-guidance i { color: #078bd0; margin-inline-end: 5px; }
+.site-logo-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 680px); margin: 14px 0; }
+.site-logo-preview { display: grid; place-items: center; gap: 8px; min-width: 0; min-height: 116px; padding: 12px; border: 1px solid #dce6ee; border-radius: 14px; background: #f7f9fc; color: #1c2b42; }
+.site-logo-preview.dark { border-color: #243a50; background: #10243b; color: #fff; }
+.site-logo-preview b { font-size: .78rem; }
+.site-logo-preview img { display: block; width: min(100%, 300px); height: 68px; object-fit: contain; }
+.site-logo-preview.dark img { filter: drop-shadow(0 1px 3px rgba(0,0,0,.14)); }
+.site-logo-preview-fallback { direction: ltr; font-size: 1.5rem; font-weight: 900; }
+.site-logo-preview-fallback span { color: #1eb1ff; }
+.site-logo-preview.dark .site-logo-preview-fallback { color: #f5fbff; }
+.site-logo-preview strong { direction: ltr; color: #15213c; font-size: 1.7rem; font-weight: 900; }
+.site-logo-preview strong span { color: #1eb1ff; }
+.site-logo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-logo-actions label { cursor: pointer; }
+.site-logo-actions input { display: none; }
+.site-logo-manager .msg-error, .site-logo-manager .msg-ok { margin: 8px 0 0; }
+@media (max-width: 640px) { .site-logo-manager { grid-template-columns: 38px minmax(0,1fr); gap: 10px; padding: 14px; } .site-logo-manager-icon { width: 38px; height: 38px; } .site-logo-previews { gap: 8px; } .site-logo-preview { min-height: 96px; padding: 8px; } .site-logo-preview img { height: 54px; } }
 
 html { scroll-behavior: smooth; }
 
 body {
   font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+  font-size: var(--font-body);
   background: var(--bg);
   color: var(--text);
   line-height: 1.7;
@@ -23,10 +105,17 @@ body {
 
 a { color: var(--primary); text-decoration: none; }
 
-.container { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.container { max-width: var(--content-max); margin: 0 auto; padding: 0 20px; }
+
+/* Consistent control sizing and the three shared surface radii. */
+button, [role="button"], .btn { min-height:44px; border-radius:var(--radius-md); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select { height:44px; min-height:44px; border-radius:var(--radius-sm); }
+textarea { min-height:44px; border-radius:var(--radius-sm); }
+.card, .course-card { border-radius:var(--radius-lg); }
+small { font-size:max(12px,var(--font-caption)); }
 
 .btn {
-  display: inline-block; border: 0; cursor: pointer; border-radius: 10px;
+  display: inline-block; border: 0; cursor: pointer; border-radius: var(--radius-md);
   padding: 10px 20px; font-size: 1rem; font-family: inherit; font-weight: 700;
   background: var(--primary); color: #fff;
 }
@@ -45,8 +134,8 @@ a { color: var(--primary); text-decoration: none; }
 .field { margin-bottom: 14px; }
 .field label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 0.95rem; }
 .field input {
-  width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
-  border-radius: 10px; font-size: 1rem; font-family: inherit;
+  width: 100%; height: 44px; padding: 0 12px; border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); font-size: 1rem; font-family: inherit;
 }
 .field input:focus { outline: none; border-color: var(--primary); }
 .msg-error { color: var(--error); margin-bottom: 12px; font-size: 0.95rem; }

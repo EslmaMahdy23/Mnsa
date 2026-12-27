@@ -18,14 +18,31 @@ export async function GET(request: Request) {
   const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profile?.role !== "teacher") return NextResponse.json({ error: "الصفحة للمدرس فقط." }, { status: 403 });
 
-  const { data: exams, error } = await db.from("exams")
-    .select("id,title,course_id,created_by,created_at,certificate_template_url,certificate_name_x,certificate_name_y,certificate_name_color,certificate_name_size,courses(title,teacher_id)")
-    .eq("is_published", true).order("created_at", { ascending: false });
-  if (error) {
-    console.error("teacher certificate exam list failed", error);
-    return NextResponse.json({ error: "تعذر تحميل الامتحانات." }, { status: 500 });
+  const examColumns = "id,title,course_id,created_by,created_at,certificate_template_url,certificate_name_x,certificate_name_y,certificate_name_color,certificate_name_size";
+  const { data: courses, error: coursesError } = await db.from("courses")
+    .select("id,title").eq("teacher_id", user.id);
+  if (coursesError) {
+    console.error("teacher certificate course list failed", coursesError);
+    return NextResponse.json({ error: "تعذر تحميل كورسات المدرس." }, { status: 500 });
   }
-  const ownedExams = (exams ?? []).filter((exam: any) =>
-    exam.courses?.teacher_id === user.id || (exam.course_id === null && exam.created_by === user.id));
-  return NextResponse.json({ exams: ownedExams });
+
+  const courseIds = (courses ?? []).map((course) => course.id);
+  const examQueries = await Promise.all([
+    courseIds.length
+      ? db.from("exams").select(examColumns).eq("is_published", true).in("course_id", courseIds)
+      : Promise.resolve({ data: [], error: null }),
+    db.from("exams").select(examColumns).eq("is_published", true)
+      .is("course_id", null).eq("created_by", user.id),
+  ]);
+  const queryError = examQueries.find((result) => result.error)?.error;
+  if (queryError) {
+    console.error("teacher certificate exam list failed", queryError);
+    return NextResponse.json({ error: "تعذر تحميل الامتحانات. راجع تحديث قاعدة البيانات لشهادات الامتحانات." }, { status: 500 });
+  }
+
+  const courseTitles = new Map((courses ?? []).map((course) => [course.id, course.title]));
+  const exams = [...(examQueries[0].data ?? []), ...(examQueries[1].data ?? [])]
+    .map((exam) => ({ ...exam, courses: exam.course_id ? { title: courseTitles.get(exam.course_id) } : null }))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return NextResponse.json({ exams });
 }

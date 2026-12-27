@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/components/dashboard/ProfileContext";
 import LoadingState from "@/components/dashboard/LoadingState";
+import CourseCover from "@/components/CourseCover";
 import "./student-shared-files-library.css";
 
 type StudentCourse = { id: string; title: string; cover_url: string | null };
@@ -117,7 +118,7 @@ export default function StudentSharedFilesLibrary() {
               const count = filesByCourse.get(course.id)?.length ?? 0;
               const selected = selectedCourseIds.has(course.id);
               return <button type="button" key={course.id} className={`shared-files-course-choice${selected ? " selected" : ""}`} aria-pressed={selected} onClick={() => toggleCourse(course.id)}>
-                <span className="shared-files-choice-cover">{course.cover_url ? <img src={course.cover_url} alt="" /> : <i className="fa-solid fa-book-open" />}</span>
+                <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="shared-files-choice-cover" compact />
                 <span className="shared-files-choice-info"><b>{course.title}</b><small>{count ? `${count.toLocaleString("ar-EG-u-nu-latn")} ملف` : "مفيش ملفات"}</small></span>
                 <span className="shared-files-choice-check"><i className={`fa-solid ${selected ? "fa-circle-check" : "fa-circle"}`} /></span>
               </button>;

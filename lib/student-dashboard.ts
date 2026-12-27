@@ -1,4 +1,4 @@
-export type StudentDashboardNavKey = "home" | "courses" | "wallet" | "profile";
+export type StudentDashboardNavKey = "home" | "courses" | "wallet" | "profile" | "sharedFiles" | "certificates" | "liveSessions" | "forum" | "studyPlan";
 export type StudentDashboardSectionKey = "learning" | "recent" | "empty" | "leaderboard";
 
 export type StudentDashboardSettings = {
@@ -17,19 +17,24 @@ export const DEFAULT_STUDENT_DASHBOARD: StudentDashboardSettings = {
     { key: "courses", label: "الكورسات", enabled: true },
     { key: "wallet", label: "المحفظة", enabled: true },
     { key: "profile", label: "حسابي والفواتير", enabled: true },
+    { key: "sharedFiles", label: "ملفاتي", enabled: true },
+    { key: "certificates", label: "شهاداتي", enabled: true },
+    { key: "liveSessions", label: "الحصص المباشرة", enabled: true },
+    { key: "forum", label: "المنتدى", enabled: true },
+    { key: "studyPlan", label: "خطة مذاكرتي", enabled: true },
   ],
   sectionOrder: ["learning", "recent", "leaderboard", "empty"],
   hiddenSections: [],
 };
 
-const navKeys = new Set<StudentDashboardNavKey>(["home", "courses", "wallet", "profile"]);
+const navKeys = new Set<StudentDashboardNavKey>(["home", "courses", "wallet", "profile", "sharedFiles", "certificates", "liveSessions", "forum", "studyPlan"]);
 const sectionKeys = new Set<StudentDashboardSectionKey>(["learning", "recent", "empty", "leaderboard"]);
 
 export function parseStudentDashboardSettings(value: unknown): StudentDashboardSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) return structuredClone(DEFAULT_STUDENT_DASHBOARD);
   const raw = value as Partial<StudentDashboardSettings>;
   const navByKey = new Map((Array.isArray(raw.nav) ? raw.nav : []).filter((item) => item && navKeys.has(item.key)).map((item) => [item.key, item]));
-  const nav = DEFAULT_STUDENT_DASHBOARD.nav.map((item) => {
+  const normalizedNav = DEFAULT_STUDENT_DASHBOARD.nav.map((item) => {
     const saved = navByKey.get(item.key);
     return {
       ...item,
@@ -37,6 +42,14 @@ export function parseStudentDashboardSettings(value: unknown): StudentDashboardS
       enabled: typeof saved?.enabled === "boolean" ? saved.enabled : item.enabled,
     };
   });
+  const navByNormalizedKey = new Map(normalizedNav.map((item) => [item.key, item]));
+  const requestedNavOrder = Array.isArray(raw.nav)
+    ? [...new Set(raw.nav.filter((item) => item && navKeys.has(item.key)).map((item) => item.key))]
+    : [];
+  const nav = [
+    ...requestedNavOrder.map((key) => navByNormalizedKey.get(key)!).filter(Boolean),
+    ...normalizedNav.filter((item) => !requestedNavOrder.includes(item.key)),
+  ];
   const requestedOrder = Array.isArray(raw.sectionOrder)
     ? [...new Set(raw.sectionOrder.filter((key): key is StudentDashboardSectionKey => sectionKeys.has(key)))]
     : [];

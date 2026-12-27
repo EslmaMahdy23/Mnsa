@@ -6,8 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { clearAllCache } from "@/lib/cache";
 import { ProfileContext, type Profile } from "@/components/dashboard/ProfileContext";
-import LoadingState from "@/components/dashboard/LoadingState";
 import StudentNotifications from "@/components/dashboard/StudentNotifications";
+import { SiteLogo } from "@/components/SiteBrand";
 
 type NavItem = { href: string; label: string; icon: string; soon?: boolean };
 
@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { href: "/teacher/lecture-schedules", label: "جداول محاضراتي", icon: "fa-calendar-days" },
   { href: "/teacher/live-sessions", label: "حصصي المباشرة", icon: "fa-video" },
   { href: "/teacher/students", label: "طلابي", icon: "fa-users" },
+  { href: "/teacher/exam-analytics", label: "تحليل الامتحانات", icon: "fa-chart-column" },
   { href: "/teacher/certificates", label: "شهادات الطلاب", icon: "fa-award" },
   { href: "/teacher/essay-grading", label: "تصحيح المقالي", icon: "fa-marker" },
   { href: "/teacher/retries", label: "طلبات إعادة الامتحان", icon: "fa-rotate-right" },
@@ -113,7 +114,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
     router.replace("/");
   }
 
-  if (!profile) return <LoadingState label="بنفتح لوحة المدرّس" detail="لحظة واحدة ونجهّز لك اللوحة" />;
+  if (!profile) return null;
 
   const isActive = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
   const displayName = profile.full_name || profile.email || "مدرّس";
@@ -125,8 +126,8 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
       <div className={`dash-shell tch-shell${collapsed ? " collapsed" : ""}`}>
         <aside className={`dash-side${open ? " open" : ""}`}>
           <Link href="/teacher" className="dash-logo" title="EduHelp">
-            <b className="dash-logo-full">Edu<span>Help</span></b>
-            <b className="dash-logo-mini">E</b>
+            <SiteLogo className="dash-logo-full" />
+            <SiteLogo className="dash-logo-mini" compact />
           </Link>
           <p className="tch-side-tag dash-label"><i className="fa-solid fa-chalkboard-user" /> {profile.role === "essay_grader" ? "مساحة المساعد" : "لوحة المدرّس"}</p>
 

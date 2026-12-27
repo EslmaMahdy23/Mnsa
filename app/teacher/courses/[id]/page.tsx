@@ -22,8 +22,18 @@ export default function TeacherCoursePage() {
 
   useEffect(() => {
     supabase.from("courses")
-      .select("id, title, description, cover_url, teacher_id, grade, price, is_published, subject, approval_status, approval_note")
-      .eq("id", id).eq("teacher_id", me.id).maybeSingle().then(({ data, error: err }) => {
+      .select("id, title, description, cover_url, teacher_id, grade, price, is_published, subject, approval_status, approval_note, is_challenge, qualifying_exam_id, qualifying_percent, course_format")
+      .eq("id", id).eq("teacher_id", me.id).maybeSingle().then(async ({ data, error: err }) => {
+        if (err && /course_format|is_challenge|qualifying_exam_id|qualifying_percent|schema cache/i.test(err.message)) {
+          const fallback = await supabase.from("courses")
+            .select("id, title, description, cover_url, teacher_id, grade, price, is_published, subject, approval_status, approval_note")
+            .eq("id", id).eq("teacher_id", me.id).maybeSingle();
+          if (!fallback.error) {
+            setLoading(false);
+            setCourse(fallback.data as CourseData | null);
+            return;
+          }
+        }
         setLoading(false);
         if (err) { console.error("teacher course load failed:", err); return setError("مقدرناش نحمّل الكورس، تأكد من الرابط وجرّب تاني"); }
         setCourse(data as CourseData | null);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { examErrorMessage, teacherExamErrorMessage } from "@/lib/exams";
 import { GRADES } from "@/lib/validation";
+import ExamQuestionImporter from "./ExamQuestionImporter";
 import { useProfile } from "@/components/dashboard/ProfileContext";
 import "@/app/dashboard/exams/exams.css";
 
@@ -158,6 +159,18 @@ export default function ExamForm({
       const c = q.correct_index === i ? 0 : q.correct_index > i ? q.correct_index - 1 : q.correct_index;
       return { ...q, options, correct_index: c };
     });
+
+  function importQuestions(imported: QuestionData[], replace: boolean) {
+    const existing = replace ? [] : qs.filter((q) => q.body.trim());
+    if (existing.length + imported.length > 200) {
+      setError("الحد الأقصى 200 سؤال في الامتحان الواحد. قلّل عدد الأسئلة أو استبدل الحالية.");
+      return;
+    }
+    touch();
+    const added = imported.map((q) => ({ ...q, options: [...q.options], explanation: q.explanation ?? "", key: nextKey() }));
+    setQs([...existing, ...added]);
+    setOk(`اتضاف ${imported.length.toLocaleString("en-US")} سؤال${replace ? "، واتبدلت الأسئلة القديمة" : " للامتحان"}. راجعهم قبل الحفظ.`);
+  }
 
   function validate(): string {
     if (f.title.trim().length < 3) return "اكتب عنوان الامتحان (3 حروف على الأقل)";
@@ -343,6 +356,8 @@ export default function ExamForm({
         الأسئلة ({qs.length.toLocaleString("ar-EG-u-nu-latn")}) · إجمالي الدرجات {totalPoints.toLocaleString("ar-EG-u-nu-latn")}
       </h2>
       <p className="ex-hint">علّم على الدايرة الخضرا جنب الإجابة الصح. الطلاب مش هيشوفوا الإجابات الصح خالص.</p>
+
+      <ExamQuestionImporter onImport={importQuestions} />
 
       {qs.map((q, qi) => (
         <div className="ex-qcard" key={q.key}>

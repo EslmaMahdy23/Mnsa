@@ -1,6 +1,6 @@
 // يحوّل رابط الفيديو لحاجة تتشغّل جوه الصفحة (يوتيوب / فيمو / جوجل درايف / ملف فيديو مباشر).
 // لو الرابط من مصدر تاني بيرجّع null، والصفحة بتفتحه في تاب جديد.
-export type Playable = { type: "iframe" | "video" | "mux"; src: string };
+export type Playable = { type: "iframe" | "video" | "mux"; src: string } | { type: "pdf"; src: string; downloadSrc: string };
 
 const MUX_PLAYBACK_ID = /^[A-Za-z0-9_-]{20,}$/;
 

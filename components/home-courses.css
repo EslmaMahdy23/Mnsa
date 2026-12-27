@@ -54,6 +54,7 @@
   transition: transform .45s ease, filter .35s ease;
 }
 .hc-card:hover .hc-cover img { transform: scale(1.06); filter: saturate(1.12); }
+.hc-cover:has(> .course-cover-placeholder)::after { display:none; }
 .hc-ph {
   width: 100%;
   height: 100%;

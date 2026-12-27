@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import CourseCover from "@/components/CourseCover";
 import "./study-assistant.css";
 
 type CourseResult = { id: string; title: string; cover_url: string | null; grade: string; teacher_name: string | null; price: number };
@@ -79,7 +80,7 @@ export default function StudyAssistant({ darkMode = false }: { darkMode?: boolea
             <p>{item.text}</p>
             {item.courses && item.courses.length > 0 && <div className="study-ai-course-results">
               {item.courses.map((course) => <Link href={`/dashboard/courses/${course.id}`} key={course.id} onClick={() => setOpen(false)}>
-                {course.cover_url ? <img src={course.cover_url} alt="" loading="lazy" /> : <span className="study-ai-course-icon"><i className="fa-solid fa-book-open" /></span>}
+                <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="study-ai-course-icon" compact />
                 <span className="study-ai-course-copy"><b>{course.title}</b><small>{course.grade}{course.teacher_name ? ` · ${course.teacher_name}` : ""}</small></span>
                 <strong>{course.price === 0 ? "مجاني" : `${course.price.toLocaleString("en-US")} جنيه`}</strong>
                 <i className="fa-solid fa-arrow-left" />

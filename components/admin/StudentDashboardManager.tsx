@@ -86,6 +86,11 @@ const NAV_META = {
   courses: { icon: "fa-book-open", path: "/dashboard/courses" },
   wallet: { icon: "fa-wallet", path: "/dashboard/wallet" },
   profile: { icon: "fa-user", path: "/dashboard/profile" },
+  sharedFiles: { icon: "fa-folder-open", path: "/dashboard/shared-files" },
+  certificates: { icon: "fa-award", path: "/dashboard/certificates" },
+  liveSessions: { icon: "fa-video", path: "/dashboard/live-sessions" },
+  forum: { icon: "fa-comments", path: "/dashboard/forum" },
+  studyPlan: { icon: "fa-calendar-check", path: "/dashboard/study-plan" },
 } as const;
 
 const SECTION_META: Record<StudentDashboardSectionKey, { label: string; description: string; icon: string }> = {

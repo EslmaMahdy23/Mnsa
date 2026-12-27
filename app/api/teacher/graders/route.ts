@@ -8,9 +8,10 @@ export async function POST(request: Request) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!url || !anonKey || !serviceKey || !token) {
+  if (!url || !anonKey || !serviceKey) {
     return NextResponse.json({ error: "إعدادات الحسابات غير مكتملة على السيرفر." }, { status: 500 });
   }
+  if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: { user }, error: authError } = await authClient.auth.getUser(token);

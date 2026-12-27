@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { GRADES } from "@/lib/validation";
+import { readCache, writeCache } from "@/lib/cache";
+import { COURSE_FORMATS, courseFormatLabel } from "@/lib/course-format";
+import CourseCover from "@/components/CourseCover";
 import "./catalog.css";
 
 type PublicCourse = {
@@ -17,17 +20,25 @@ type PublicCourse = {
   teacher_name: string | null;
   sections_count: number;
   lessons_count: number;
+  course_format?: string | null;
 };
 
 export default function CoursesCatalogPage() {
   const [courses, setCourses] = useState<PublicCourse[]>([]);
   const [gradeFilter, setGradeFilter] = useState("all");
   const [teacherFilter, setTeacherFilter] = useState("all");
+  const [formatFilter, setFormatFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    const cached = readCache<PublicCourse[]>("public", "course-catalog-v2", 60 * 1000);
+    if (cached) {
+      setCourses(cached);
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
     supabase.rpc("get_public_courses").then(({ data, error }) => {
       if (cancelled) return;
       setLoading(false);
@@ -36,7 +47,9 @@ export default function CoursesCatalogPage() {
         setLoadError(true);
         return;
       }
-      setCourses((data ?? []) as PublicCourse[]);
+      const fresh = (data ?? []) as PublicCourse[];
+      setCourses(fresh);
+      writeCache("public", "course-catalog-v2", fresh);
     });
     return () => { cancelled = true; };
   }, []);
@@ -48,8 +61,9 @@ export default function CoursesCatalogPage() {
   }, [courses]);
 
   const filteredCourses = courses.filter((course) =>
-    (gradeFilter === "all" || course.grade === null || String(course.grade) === gradeFilter)
+    (gradeFilter === "all" || course.grade === null || Number(course.grade) === Number(gradeFilter))
     && (teacherFilter === "all" || course.teacher_id === teacherFilter)
+    && (formatFilter === "all" || (course.course_format || "comprehensive") === formatFilter)
   );
 
   return (
@@ -78,6 +92,10 @@ export default function CoursesCatalogPage() {
         <div className="catalog-count">{filteredCourses.length.toLocaleString("ar-EG-u-nu-latn")} كورس</div>
       </section>
 
+      <nav className="course-format-tabs catalog-course-format-tabs" aria-label="نوع الكورس">
+        {COURSE_FORMATS.map((format) => <button key={format.id} type="button" className={formatFilter === format.id ? "active" : ""} aria-pressed={formatFilter === format.id} onClick={() => setFormatFilter(format.id)}>{format.label}</button>)}
+      </nav>
+
       {loading ? (
         <div className="catalog-state"><i className="fa-solid fa-circle-notch fa-spin" /> بنحمّل الكورسات...</div>
       ) : loadError ? (
@@ -94,9 +112,7 @@ export default function CoursesCatalogPage() {
             return (
               <Link href={`/courses/${course.id}`} className="catalog-card" key={course.id}>
                 <div className="catalog-cover">
-                  {course.cover_url
-                    ? <img src={course.cover_url} alt={course.title} loading="lazy" />
-                    : <i className="fa-solid fa-book-open-reader" aria-hidden="true" />}
+                  <CourseCover src={course.cover_url} alt={course.title} placeholderClassName="catalog-cover-placeholder" />
                   <span className={price === 0 ? "catalog-price free" : "catalog-price"}>
                     {price === 0 ? "مجاني" : `${price.toLocaleString("ar-EG-u-nu-latn")} جنيه`}
                   </span>
@@ -106,6 +122,7 @@ export default function CoursesCatalogPage() {
                   <div className="catalog-meta">
                     {course.teacher_name && <span><i className="fa-solid fa-chalkboard-user" /> {course.teacher_name}</span>}
                     {gradeName && <span><i className="fa-solid fa-graduation-cap" /> {gradeName}</span>}
+                    <span className="catalog-format-badge"><i className="fa-solid fa-layer-group" /> {courseFormatLabel(course.course_format)}</span>
                   </div>
                   {course.description && <p>{course.description}</p>}
                   <div className="catalog-card-footer">

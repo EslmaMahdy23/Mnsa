@@ -45,3 +45,17 @@
   .cs-items .adm-lesson-title { flex: 1; min-width: calc(100% - 50px); }
   .cs-items .adm-actions { width: 100%; padding-inline-start: 39px; justify-content: flex-start; }
 }
+.cs-free-section-toggle { display:flex;align-items:flex-start;gap:11px;margin:12px 0;padding:13px 14px;border:1px solid #b9e6f2;border-radius:12px;background:#f0fbfe;color:#174a62;cursor:pointer; }
+.cs-free-section-toggle input { width:19px;height:19px;flex:none;margin:2px 0 0;accent-color:#0b7fc4; }
+.cs-free-section-toggle span { display:grid;gap:3px; }
+.cs-free-section-toggle b { color:#086b9e; }
+.cs-free-section-toggle small { color:#627f90;line-height:1.6; }
+.cs-free-badge { display:inline-flex;align-items:center;gap:6px;margin-top:3px;padding:4px 9px;border:1px solid #a9dfec;border-radius:999px;background:#e4f8fc;color:#05779c;font-size:.72rem;font-weight:900; }
+.cs-block.is-free-section { border-color:#9bdeeb;box-shadow:0 5px 18px #0b7fc410; }
+.cs-block.is-free-section .cs-head { background:linear-gradient(100deg,#e9faff,#f8fdff); }
+.dash-shell.dark-mode .cs-free-section-toggle { border-color:#285775;background:#142c3f;color:#d7eaf4; }
+.dash-shell.dark-mode .cs-free-section-toggle b,.dash-shell.dark-mode .cs-free-badge { color:#95e5f6; }
+.dash-shell.dark-mode .cs-free-section-toggle small { color:#aac0d0; }
+.dash-shell.dark-mode .cs-free-badge { border-color:#285775;background:#17384c; }
+.dash-shell.dark-mode .cs-block.is-free-section { border-color:#285775; }
+.dash-shell.dark-mode .cs-block.is-free-section .cs-head { background:#142c3f; }

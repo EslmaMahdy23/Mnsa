@@ -133,3 +133,34 @@
   .public-course-page .cv-sec-info b{overflow-wrap:anywhere}
   .public-course-page .cv-count{white-space:nowrap;font-size:.64rem}
 }
+
+.public-course-item.is-free-preview { border-color:#b7e5f3;background:#f2fbfe; }
+.public-course-item.is-free-preview .cv-locked-item-name>i { color:#087fc4; }
+.public-free-preview-button { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;flex:none;padding:0 14px;border:1px solid #b4e2f0;border-radius:11px;background:#eaf8fd;color:#086da3;font:inherit;font-size:.83rem;font-weight:850;cursor:pointer;transition:background .16s,border-color .16s,transform .16s; }
+.public-free-preview-button i { color:#0b7fc4; }
+.public-free-preview-button:hover { transform:translateY(-1px);border-color:#0b7fc4;background:#dff4fb; }
+.eh.dark-mode .public-course-item.is-free-preview { border-color:#285775;background:#142c3f; }
+.eh.dark-mode .public-free-preview-button { border-color:#285775;background:#17384c;color:#a8e5f5; }
+.eh.dark-mode .public-free-preview-button i { color:#78d4ed; }
+@media(max-width:680px) { .public-free-preview-button { margin-inline-start:43px; } }
+.public-preview-page { min-height:100vh;padding:106px 20px 48px;background:#f5f9fc;color:#14243b; }
+.public-preview-page-head { display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1040px);margin:0 auto 16px; }
+.public-preview-page-head>a,.public-preview-page-head>span { display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border:1px solid #dce9f0;border-radius:11px;background:#fff;color:#176d95;font-weight:850; }
+.public-preview-page-head>span { border-color:#bde5f0;background:#eaf8fd;color:#0877a8; }
+.public-preview-page-card { width:min(100%,1040px);margin:0 auto;padding:20px;border:1px solid #dce8ef;border-radius:16px;background:#fff;box-shadow:0 10px 30px #14344d0d; }
+.public-preview-page-title { margin:0 0 16px; }
+.public-preview-page-title>span { color:#0b7fc4;font-size:.84rem;font-weight:850; }
+.public-preview-page-title h1 { margin:3px 0 0;color:#14243b;font-size:clamp(1.25rem,3vw,1.8rem); }
+.public-preview-page-player { display:grid;place-items:center;overflow:hidden;aspect-ratio:16/9;border-radius:12px;background:#071321; }
+.public-preview-page-player iframe,.public-preview-page-player video { display:block;width:100%;height:100%;border:0; }
+.public-preview-page-state { display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px;padding:20px;border:1px dashed #c9dce6;border-radius:12px;background:#f8fbfd;color:#637d8e;text-align:center; }
+.public-preview-page-state>i { color:#0b7fc4; }
+.public-preview-page-state.is-error { color:#9d3a42; }
+.public-preview-page-state.is-error>i { color:#cb4b59; }
+.public-preview-download { display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:0 14px;border-radius:11px;background:#eaf8fd;color:#086da3;font-weight:850; }
+.eh.dark-mode .public-preview-page { background:#0d1524;color:#e7eef5; }
+.eh.dark-mode .public-preview-page-head>a,.eh.dark-mode .public-preview-page-card { border-color:#2b4053;background:#111b27;color:#e7eef5; }
+.eh.dark-mode .public-preview-page-head>span { border-color:#285775;background:#142c3f;color:#a8e5f5; }
+.eh.dark-mode .public-preview-page-title h1 { color:#e7eef5; }
+.eh.dark-mode .public-preview-page-state { border-color:#2b4053;background:#152332;color:#a6b6c6; }
+@media(max-width:680px) { .public-preview-page{padding:88px 10px 30px}.public-preview-page-head{margin-bottom:10px}.public-preview-page-head>a,.public-preview-page-head>span{padding-inline:10px;font-size:.78rem}.public-preview-page-card{padding:13px;border-radius:13px}.public-preview-page-player{border-radius:9px}.public-preview-page-state{min-height:160px} }

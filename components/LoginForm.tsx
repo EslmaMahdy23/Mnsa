@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { SiteLogo } from "@/components/SiteBrand";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getUserDashboardPath, readAuthReturn } from "@/lib/auth-return";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 import OtpStep from "./OtpStep";
 import "@/app/auth.css";
 
@@ -25,6 +27,25 @@ export default function LoginForm() {
     let cancelled = false;
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return;
+      if (new URLSearchParams(window.location.search).get("google") === "1") {
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("role, phone, parent_phone, grade")
+          .eq("id", data.session.user.id)
+          .maybeSingle();
+        if (cancelled) return;
+        if (profileError) {
+          setError("تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب. حدّث الصفحة للمحاولة مرة أخرى.");
+          return;
+        }
+        if ((!profile || profile.role === "student") && (!profile?.phone || !profile.parent_phone || profile.grade == null)) {
+          const completion = new URL("/signup", window.location.origin);
+          completion.searchParams.set("google", "complete");
+          if (target !== "/dashboard") completion.searchParams.set("next", target);
+          router.replace(completion.pathname + completion.search);
+          return;
+        }
+      }
       const destination = target === "/dashboard"
         ? await getUserDashboardPath(data.session.user.id).catch(() => "/dashboard")
         : target;
@@ -71,9 +92,11 @@ export default function LoginForm() {
   return (
     <div className="auth-wrap auth-screen auth-screen-login">
       <div className="card auth-card">
-        <Link href="/" className="auth-logo auth-brand">Edu<span>Help</span><i className="fa-solid fa-book-open-reader" /></Link>
+        <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1>تسجيل الدخول</h1>
         <p className="auth-sub">سجّل دخولك لمتابعة رحلتك التعليمية.</p>
+        <GoogleAuthButton next={returnTo} />
+        <div className="auth-divider"><span>أو سجّل بالبريد الإلكتروني</span></div>
         <form className="auth-login-form" onSubmit={onSubmit}>
           <div className="field auth-field">
             <label htmlFor="email">البريد الإلكتروني</label>

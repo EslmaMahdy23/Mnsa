@@ -7,7 +7,20 @@ import { supabase } from "@/lib/supabase";
 import "@/app/dashboard/admin/staff/staff.css";
 
 type EssayItem = { id: string; body: string; points: number; answer: string | null; grade?: { score: number; feedback: string | null } | null };
-type Attempt = { exam_title: string; student_name: string | null; student_grade: number | null; submitted_at: string; questions: EssayItem[] };
+type Attempt = { exam_title: string; student_name: string | null; student_grade: number | null; submitted_at: string | null; questions: EssayItem[] };
+
+function formatSubmittedAt(value: string | null) {
+  if (!value) return "وقت التسليم غير متاح";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "وقت التسليم غير متاح" : date.toLocaleString("ar-EG-u-nu-latn");
+}
+
+function gradingErrorMessage(code?: string) {
+  if (code === "42501") return "ليست لديك صلاحية تصحيح هذه المحاولة.";
+  if (code === "23505" || code === "P0002") return "المحاولة لم تعد معلّقة للتصحيح. حدّث القائمة وافتح المحاولة من جديد.";
+  if (code === "22023") return "راجع الدرجات المدخلة؛ تأكد من وجود درجة لكل سؤال وأنها ضمن الدرجة الكاملة.";
+  return `تعذر حفظ التصحيح. رمز الخطأ: ${code || "غير معروف"}. حدّث الصفحة وحاول مرة أخرى.`;
+}
 
 export default function EssayAttemptReviewPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -59,14 +72,17 @@ export default function EssayAttemptReviewPage() {
     setError("");
     const { error: err } = await supabase.rpc("admin_grade_exam_essays", { p_attempt: attemptId, p_grades: grades });
     setBusy(false);
-    if (err) return setError("تعذر حفظ التصحيح. حدّث الصفحة وحاول مرة أخرى.");
+    if (err) {
+      console.error("essay grading save failed:", { code: err.code, message: err.message, details: err.details, hint: err.hint });
+      return setError(gradingErrorMessage(err.code));
+    }
     router.replace("/teacher/essay-grading");
   }
 
   return <main className="grader-review-page">
     <Link href="/teacher/essay-grading" className="grader-back-link"><i className="fa-solid fa-arrow-right" /> الرجوع لقائمة المحاولات</Link>
     {loading ? <section className="card grader-loading">جاري تحميل إجابات المحاولة...</section> : error && !attempt ? <section className="card"><p className="msg-error">{error}</p></section> : attempt && <>
-      <header className="grader-review-head grader-review-page-head"><div><span>مراجعة محاولة الطالب</span><h1>{attempt.exam_title}</h1><p><i className="fa-solid fa-user-graduate" /> {attempt.student_name || "الطالب"}{attempt.student_grade ? ` · الصف ${attempt.student_grade}` : ""}</p><small><i className="fa-regular fa-clock" /> تم التسليم {new Date(attempt.submitted_at).toLocaleString("ar-EG-u-nu-latn")}</small></div><span className="grader-review-count">{attempt.questions.length.toLocaleString("ar-EG-u-nu-latn")} سؤال مقالي</span></header>
+      <header className="grader-review-head grader-review-page-head"><div><span>مراجعة محاولة الطالب</span><h1>{attempt.exam_title}</h1><p><i className="fa-solid fa-user-graduate" /> {attempt.student_name || "الطالب"}{attempt.student_grade ? ` · الصف ${attempt.student_grade}` : ""}</p><small><i className="fa-regular fa-clock" /> تم التسليم {formatSubmittedAt(attempt.submitted_at)}</small></div><span className="grader-review-count">{attempt.questions.length.toLocaleString("ar-EG-u-nu-latn")} سؤال مقالي</span></header>
       <p className="grader-review-hint">راجع إجابات الطالب وسجّل الدرجة بخطوة نصف درجة. يمكنك إضافة ملاحظة تظهر مع النتيجة.</p>
       {error && <p className="msg-error grader-review-error">{error}</p>}
       <div className="grader-questions-list">

@@ -346,6 +346,15 @@ export async function POST(request: Request) {
   const canContinueSearch = previousAssistant && (isTeacherLookup(previousUser) || isCourseLookup(previousUser) || isCourseBrowse(previousUser));
   const lookupMessage = isShortFollowup && canContinueSearch ? `${previousUser} ${message}` : message;
 
+  const freeCourseIntent = /مجاني|ببلاش|بدون\s*دفع|مجانًا/u.test(lookupMessage)
+    && /كورس|كورس|اشتراك|اشترك/u.test(lookupMessage);
+  if (freeCourseIntent) {
+    return NextResponse.json({
+      reply: "للاشتراك في كورس مجاني، افتح الكورسات المتاحة واضغط «اشترك في الكورس» على الكورس المجاني. هيتسجل في حسابك مباشرة من غير خصم من المحفظة، وهتظهر فاتورته بقيمة صفر في صفحة الفواتير.",
+      actions: [{ label: "الكورسات المتاحة", href: "/dashboard/courses" }, { label: "الفواتير", href: "/dashboard/profile#billing" }],
+    });
+  }
+
   if (isTeacherLookup(lookupMessage)) {
     try {
       const teachers = await searchTeachers(context.client, lookupMessage, wantsAllTeachers(lookupMessage));
