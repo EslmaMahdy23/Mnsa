@@ -200,7 +200,7 @@ export default function SignupForm() {
         <Link href="/" className="signup-wizard-home"><i className="fa-solid fa-house" /> الرئيسية</Link>
         <Link href="/" className="auth-logo auth-brand"><SiteLogo className="site-logo-auth" /></Link>
         <h1 className="signup-welcome">مرحبًا بيك</h1>
-        <p className="auth-sub">إنشاء حساب جديد للبدء</p>
+        <p className="auth-sub">{googleCompletion ? "استكمال بيانات حسابك للمتابعة" : "إنشاء حساب جديد للبدء"}</p>
         <WizardProgress step={step} total={googleCompletion ? 3 : 4} />
         <div className="signup-wizard-step-head"><span>الخطوة {step.toLocaleString("en-US")} من {googleCompletion ? "3" : "4"}</span><h2>{stepInfo.title}</h2><p>{googleCompletion ? "كمّل بياناتك عشان يتجهز حسابك الدراسي." : stepInfo.subtitle}</p></div>
         {step === 1 && !googleCompletion && <><GoogleAuthButton next={returnTo} /><div className="auth-divider"><span>أو كمّل بالبريد الإلكتروني</span></div></>}
