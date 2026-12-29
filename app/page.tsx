@@ -23,6 +23,7 @@ import {
 } from "@/lib/home-content";
 import HomeCourses from "@/components/HomeCourses";
 import HomeTeachers from "@/components/HomeTeachers";
+import ScrollParallaxHero from "@/components/ScrollParallaxHero";
 import "./home-editor-overrides.css";
 
 // كل النصوص جاية من الداتابيز (لوحة الأدمن > الصفحة الرئيسية)، وبتتعرض كنص عادي: React بيهرّب أي HTML.
@@ -402,6 +403,23 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* Temporary scroll-parallax hero preview: appended after existing homepage sections. */}
+      <ScrollParallaxHero
+        titlePre={c.hero.titlePre}
+        titleGlow={c.hero.titleGlow}
+        titleAccent={c.hero.titleAccent}
+        description={c.hero.desc}
+        courseTag={c.subjects.tag}
+        courseTitle={c.subjects.titlePre}
+        courseHighlight={c.subjects.titleHighlight}
+        metrics={c.hero.stats.map((stat) => ({
+          value: `${stat.prefix}${fmtNum(valueOf(stat))}${stat.suffix}`,
+          label: stat.label,
+        }))}
+        primaryAction={<SmartLink href={c.hero.primaryHref} className="eh-parallax-link-primary"><i className="fas fa-rocket" aria-hidden="true" /> {c.hero.primaryLabel}</SmartLink>}
+        secondaryAction={<SmartLink href={c.hero.secondaryHref} className="eh-parallax-link-secondary"><i className="fas fa-play-circle" aria-hidden="true" /> {c.hero.secondaryLabel}</SmartLink>}
+      />
 
       {/* FOOTER */}
       {!hidden("footer") && <footer>

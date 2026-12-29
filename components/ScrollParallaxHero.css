@@ -1,0 +1,290 @@
+.eh-parallax-preview {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  width: 100%;
+  margin: clamp(34px, 6vw, 76px) 0 0;
+  padding: clamp(34px, 5.4vw, 72px) 20px;
+  background:
+    radial-gradient(ellipse at 78% 10%, rgba(30, 177, 255, .17), transparent 34%),
+    radial-gradient(ellipse at 8% 94%, rgba(10, 132, 204, .16), transparent 35%),
+    linear-gradient(135deg, #0b0f2e 0%, #101b3d 55%, #0b2b46 100%);
+  color: #fff;
+  font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.eh-parallax-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+  width: min(100%, var(--content-max, 1180px));
+  min-height: 440px;
+  margin-inline: auto;
+}
+
+.eh-parallax-back {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.eh-parallax-word {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: rgba(180, 226, 255, .055);
+  font-family: "Tajawal", sans-serif;
+  font-size: clamp(6rem, 17vw, 15rem);
+  font-weight: 900;
+  letter-spacing: -.08em;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+
+.eh-parallax-ring {
+  position: absolute;
+  top: -190px;
+  right: 8%;
+  width: 420px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(81, 184, 238, .16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 36px rgba(81, 184, 238, .035), 0 0 0 74px rgba(81, 184, 238, .025);
+}
+
+.eh-parallax-cross {
+  position: absolute;
+  bottom: 9%;
+  left: 14%;
+  color: rgba(30, 177, 255, .4);
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.eh-parallax-copy { min-width: 0; }
+
+.eh-parallax-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 17px;
+  padding: 7px 13px;
+  border: 1px solid rgba(102, 204, 255, .3);
+  border-radius: 999px;
+  background: rgba(30, 177, 255, .1);
+  color: #9ee2ff;
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.eh-parallax-eyebrow i { color: #46c8ff; }
+
+.eh-parallax-copy h2 {
+  margin: 0 0 15px;
+  color: #f8fbff;
+  font-family: "Cairo", "Tajawal", sans-serif;
+  font-size: clamp(2rem, 4.7vw, 3.7rem);
+  font-weight: 900;
+  line-height: 1.42;
+  letter-spacing: -.035em;
+}
+
+.eh-parallax-copy h2 > span { display: block; }
+.eh-parallax-copy h2 em { color: #1eb1ff; font-style: normal; }
+.eh-parallax-copy h2 .eh-parallax-title-accent { color: #fff; }
+
+.eh-parallax-copy > p {
+  max-width: 610px;
+  margin: 0 0 25px;
+  color: rgba(231, 243, 255, .72);
+  font-size: clamp(.94rem, 1.35vw, 1.08rem);
+  line-height: 1.9;
+}
+
+.eh-parallax-actions { display: flex; flex-wrap: wrap; gap: 11px; }
+.eh-parallax-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 11px 20px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 850;
+  text-align: center;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.eh-parallax-actions > a:first-child {
+  background: linear-gradient(135deg, #1eb1ff, #0b7fc4);
+  box-shadow: 0 8px 22px rgba(10, 132, 204, .28);
+  color: #fff;
+}
+.eh-parallax-actions > a:first-child:hover { background: linear-gradient(135deg, #39bdff, #0b7fc4); }
+.eh-parallax-actions > a:last-child {
+  border-color: rgba(218, 238, 255, .24);
+  background: rgba(255, 255, 255, .055);
+  color: #eaf7ff;
+}
+.eh-parallax-actions > a:last-child:hover { border-color: rgba(121, 211, 255, .55); background: rgba(30, 177, 255, .1); }
+
+.eh-parallax-front {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 370px;
+}
+
+.eh-parallax-course-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 390px);
+  padding: 20px;
+  border: 1px solid rgba(214, 235, 251, .8);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(242,249,255,.95));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .25), 0 0 0 8px rgba(255, 255, 255, .045);
+  color: #172541;
+}
+
+.eh-parallax-card-top { display: flex; align-items: center; gap: 10px; }
+.eh-parallax-book-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: #e8f6ff;
+  color: #0b7fc4;
+  font-size: 1.05rem;
+}
+.eh-parallax-course-tag {
+  max-width: calc(100% - 80px);
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1px solid #d9edf8;
+  border-radius: 999px;
+  background: #f4fbff;
+  color: #087caf;
+  font-size: .74rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eh-parallax-card-arrow { margin-inline-start: auto; color: #8ba6b8; font-size: .9rem; }
+.eh-parallax-course-title { display: grid; gap: 2px; margin: 17px 0 16px; }
+.eh-parallax-course-title small { color: #8293a7; font-size: .75rem; font-weight: 700; }
+.eh-parallax-course-title strong { color: #152744; font-family: "Cairo", "Tajawal", sans-serif; font-size: 1.2rem; font-weight: 900; line-height: 1.5; }
+.eh-parallax-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.eh-parallax-metric {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 69px;
+  padding: 9px 7px;
+  border: 1px solid #e0edf5;
+  border-radius: 12px;
+  background: #f7fbfe;
+  text-align: center;
+}
+.eh-parallax-metric strong { overflow: hidden; color: #087fc3; font-size: 1.15rem; font-weight: 900; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.eh-parallax-metric span { overflow: hidden; color: #718096; font-size: .68rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+.eh-parallax-subject-chip {
+  position: absolute;
+  z-index: 2;
+  right: 1%;
+  bottom: 9%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 74%;
+  overflow: hidden;
+  padding: 10px 14px;
+  border: 1px solid rgba(154, 225, 255, .34);
+  border-radius: 13px;
+  background: rgba(17, 41, 70, .94);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .18);
+  color: #e8f8ff;
+  font-size: .76rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eh-parallax-subject-chip i { color: #54c9ff; }
+.eh-parallax-dot { position: absolute; top: 13%; left: 10%; width: 10px; height: 10px; border-radius: 50%; background: #42caff; box-shadow: 0 0 0 8px rgba(66, 202, 255, .11); }
+
+@keyframes eh-parallax-background {
+  from { transform: translate3d(0, -16px, 0); opacity: .42; }
+  to { transform: translate3d(0, 38px, 0); opacity: .72; }
+}
+@keyframes eh-parallax-copy {
+  from { transform: translate3d(0, 15px, 0); opacity: .86; }
+  to { transform: translate3d(0, -18px, 0); opacity: 1; }
+}
+@keyframes eh-parallax-foreground {
+  from { transform: translate3d(0, 48px, 0); opacity: .8; }
+  to { transform: translate3d(0, -44px, 0); opacity: 1; }
+}
+
+@supports (animation-timeline: view()) and (animation-range: entry 0% exit 100%) {
+  @media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+    .eh-parallax-back {
+      animation: eh-parallax-background 1s linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    .eh-parallax-copy {
+      animation: eh-parallax-copy 1s linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    .eh-parallax-front {
+      animation: eh-parallax-foreground 1s linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .eh-parallax-back, .eh-parallax-copy, .eh-parallax-front { animation: none !important; transform: none; }
+}
+
+@media (max-width: 760px) {
+  .eh-parallax-preview { padding: 38px 18px 43px; }
+  .eh-parallax-inner { grid-template-columns: minmax(0, 1fr); gap: 12px; min-height: 0; }
+  .eh-parallax-copy { text-align: center; }
+  .eh-parallax-copy h2 { font-size: clamp(1.85rem, 7.5vw, 2.8rem); line-height: 1.48; }
+  .eh-parallax-copy > p { margin-inline: auto; margin-bottom: 19px; font-size: .9rem; }
+  .eh-parallax-actions { justify-content: center; }
+  .eh-parallax-actions > a { flex: 1 1 150px; max-width: 250px; }
+  .eh-parallax-front { min-height: 285px; }
+  .eh-parallax-course-card { width: min(100%, 360px); padding: 16px; }
+  .eh-parallax-subject-chip { right: 0; bottom: 3%; }
+  .eh-parallax-dot { top: 5%; left: 2%; }
+  .eh-parallax-ring { top: -120px; right: -45%; width: 320px; }
+}
+
+@media (max-width: 420px) {
+  .eh-parallax-preview { padding-inline: 15px; }
+  .eh-parallax-course-card { width: 100%; padding: 14px; }
+  .eh-parallax-metrics { gap: 6px; }
+  .eh-parallax-metric { min-height: 63px; padding-inline: 4px; }
+  .eh-parallax-metric strong { font-size: 1.02rem; }
+  .eh-parallax-metric span { font-size: .64rem; }
+  .eh-parallax-subject-chip { max-width: 82%; font-size: .7rem; }
+}
