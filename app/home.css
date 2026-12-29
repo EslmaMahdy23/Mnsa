@@ -261,6 +261,42 @@
 .btn-cta-sec { border: 1.5px solid rgba(11,15,46,.2); color: var(--primary); padding: 16px 32px; border-radius: 14px; font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 9px; transition: all .3s; }
 .btn-cta-sec:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); }
 
+/* ===== SCROLLING EDUHELP STORY ===== */
+.experience-section { position: relative; isolation: isolate; overflow: hidden; padding: clamp(76px,9vw,124px) 5%; color: #fff; background: linear-gradient(135deg,#09112f 0%,#0d3157 58%,#0a4668 100%); }
+.experience-section::before,.experience-section::after { content:""; position:absolute; z-index:-1; pointer-events:none; border:1px solid rgba(82,203,255,.14); border-radius:50%; }
+.experience-section::before { width:min(58vw,720px); aspect-ratio:1; top:-42%; right:-20%; background:radial-gradient(circle,rgba(30,177,255,.16),transparent 68%); }
+.experience-section::after { width:min(44vw,520px); aspect-ratio:1; bottom:-52%; left:-15%; background:radial-gradient(circle,rgba(30,177,255,.11),transparent 70%); }
+.experience-inner { width:min(100%,1180px); margin:0 auto; }
+.experience-heading { max-width:820px; margin:0 auto 48px; text-align:center; }
+.experience-kicker { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border:1px solid rgba(78,200,255,.32); border-radius:999px; background:rgba(30,177,255,.1); color:#8cddff; font-size:.82rem; font-weight:800; }
+.experience-heading h2 { margin:20px 0 12px; color:#fff; font:900 clamp(2rem,4vw,3.45rem)/1.35 "Cairo","Tajawal",sans-serif; letter-spacing:-.025em; }
+.experience-heading h2 span { color:#41c6ff; text-shadow:0 0 32px rgba(30,177,255,.24); }
+.experience-heading p { margin:0; color:rgba(235,247,255,.72); font-size:clamp(1rem,1.5vw,1.12rem); line-height:1.9; }
+.experience-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; align-items:stretch; }
+.experience-card { position:relative; display:flex; min-width:0; min-height:270px; flex-direction:column; align-items:flex-start; padding:28px; overflow:hidden; border:1px solid rgba(162,221,255,.17); border-radius:20px; background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.045)); box-shadow:0 18px 46px rgba(1,8,27,.15); backdrop-filter:blur(8px); }
+.experience-card::before { content:""; position:absolute; width:180px; height:180px; left:-78px; bottom:-95px; border:1px solid rgba(65,198,255,.17); border-radius:50%; pointer-events:none; }
+.experience-index { position:absolute; top:21px; left:24px; color:rgba(190,231,255,.25); font-size:1.8rem; font-weight:900; letter-spacing:.04em; }
+.experience-icon { display:grid; place-items:center; width:54px; height:54px; margin-bottom:25px; border:1px solid rgba(67,200,255,.28); border-radius:16px; background:rgba(30,177,255,.13); color:#63d1ff; font-size:1.25rem; box-shadow:0 8px 24px rgba(30,177,255,.1); }
+.experience-card h3 { margin:0 0 9px; color:#fff; font:800 1.2rem/1.5 "Cairo","Tajawal",sans-serif; }
+.experience-card p { margin:0 0 22px; color:rgba(227,240,250,.7); font-size:.96rem; line-height:1.85; }
+.experience-chip { display:inline-flex; align-items:center; min-height:34px; margin-top:auto; padding:6px 12px; border:1px solid rgba(72,195,244,.2); border-radius:999px; background:rgba(30,177,255,.1); color:#8dddff; font-size:.8rem; font-weight:800; }
+@keyframes eh-experience-rise { from { opacity:.12; transform:translate3d(0,64px,0) scale(.965); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@keyframes eh-experience-glow-a { from { opacity:.26; transform:translate3d(0,44px,0) scale(.9); } to { opacity:.85; transform:translate3d(0,-38px,0) scale(1.06); } }
+@keyframes eh-experience-glow-b { from { opacity:.18; transform:translate3d(0,-30px,0) scale(1.06); } to { opacity:.65; transform:translate3d(0,36px,0) scale(.92); } }
+@supports (animation-timeline:view()) and (animation-range:entry 0% exit 100%) {
+  @media (prefers-reduced-motion:no-preference) and (pointer:fine) {
+    .experience-section::before { animation:eh-experience-glow-a 1s linear both; animation-timeline:view(); animation-range:entry 0% exit 100%; }
+    .experience-section::after { animation:eh-experience-glow-b 1s linear both; animation-timeline:view(); animation-range:entry 0% exit 100%; }
+    .experience-heading.rv { animation:eh-experience-rise 1s cubic-bezier(.2,.75,.25,1) both; animation-timeline:view(); animation-range:entry 0% entry 78%; }
+    .experience-card.rv { animation:eh-experience-rise 1s cubic-bezier(.2,.75,.25,1) both; animation-timeline:view(); animation-range:entry 0% entry 88%; }
+    .experience-card:nth-child(1) { animation-range:entry 0% entry 62%; }
+    .experience-card:nth-child(2) { animation-range:entry 8% entry 82%; }
+    .experience-card:nth-child(3) { animation-range:entry 16% entry 100%; }
+  }
+}
+@media (max-width:760px) { .experience-cards { grid-template-columns:1fr; gap:13px; } .experience-card { min-height:0; padding:22px; } .experience-heading { margin-bottom:30px; } }
+@media (prefers-reduced-motion:reduce) { .experience-section .rv { opacity:1; transform:none; transition:none; } }
+
 /* ===== FOOTER ===== */
 .eh footer { background: #070b25; border-top: 1px solid rgba(255,255,255,.05); padding: 70px 5% 30px; }
 .footer-grid { display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr; gap: 50px; max-width: 1180px; margin: 0 auto 48px; }
