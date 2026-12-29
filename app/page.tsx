@@ -403,42 +403,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* New scrolling story section: kept separate so the existing homepage sections remain untouched. */}
-      <section className="experience-section" aria-labelledby="experience-title" dir="rtl">
-        <div className="experience-orbit experience-orbit-one" aria-hidden="true" />
-        <div className="experience-orbit experience-orbit-two" aria-hidden="true" />
-        <div className="experience-inner">
-          <header className="experience-heading rv">
-            <span className="experience-kicker"><i className="fa-solid fa-sparkles" aria-hidden="true" /> رحلتك مع EduHelp</span>
-            <h2 id="experience-title">مش مجرد منصة، دي <span>خبرة سنين</span> بتعلّمك صح</h2>
-            <p>من أول درس لحد ما تشوف تقدمك بنفسك، كل خطوة في مكان واحد.</p>
-          </header>
-          <div className="experience-cards">
-            <article className="experience-card rv">
-              <span className="experience-index">01</span>
-              <span className="experience-icon"><i className="fa-solid fa-book-open" aria-hidden="true" /></span>
-              <h3>ابدأ من شرح مرتب</h3>
-              <p>دروس الكورس متقسمة وواضحة، عشان تعرف تبدأ منين وتكمل إزاي.</p>
-              <span className="experience-chip">درس ورا درس</span>
-            </article>
-            <article className="experience-card rv">
-              <span className="experience-index">02</span>
-              <span className="experience-icon"><i className="fa-solid fa-pen-to-square" aria-hidden="true" /></span>
-              <h3>طبّق اللي اتعلمته</h3>
-              <p>حل واجبات وامتحانات مرتبطة بدروسك، واعرف نتيجتك بعد كل محاولة.</p>
-              <span className="experience-chip">تدريب ونتيجة</span>
-            </article>
-            <article className="experience-card rv">
-              <span className="experience-index">03</span>
-              <span className="experience-icon"><i className="fa-solid fa-chart-line" aria-hidden="true" /></span>
-              <h3>شوف تقدمك بوضوح</h3>
-              <p>ارجع لإنجاز دروسك ونتائجك، وحدد الخطوة الجاية في مذاكرتك.</p>
-              <span className="experience-chip">تقدم خطوة بخطوة</span>
-            </article>
-          </div>
-        </div>
-      </section>
-
       {/* FOOTER */}
       {!hidden("footer") && <footer>
         <div className="footer-grid">
